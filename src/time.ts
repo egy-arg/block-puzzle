@@ -1,0 +1,32 @@
+/** 72400 -> "01:12.4" */
+export function formatTime(ms: number): string {
+  const tenths = Math.floor(ms / 100)
+  const m = Math.floor(tenths / 600)
+  const s = Math.floor((tenths % 600) / 10)
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${tenths % 10}`
+}
+
+/** A calmer clock for while you play: 72400 -> "1:12" */
+export function formatClock(ms: number): string {
+  const s = Math.floor(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+const BEST_KEY = 'untitled.best-ms'
+
+export function readBest(): number | null {
+  try {
+    const v = Number(localStorage.getItem(BEST_KEY))
+    return v > 0 ? v : null
+  } catch {
+    return null
+  }
+}
+
+export function writeBest(ms: number) {
+  try {
+    localStorage.setItem(BEST_KEY, String(ms))
+  } catch {
+    /* storage unavailable */
+  }
+}
