@@ -1,4 +1,4 @@
-import type { PointerEvent, Ref } from 'react'
+import type { CSSProperties, PointerEvent, Ref } from 'react'
 import { ROWS } from '../game/dice'
 import { PIECE_BY_ID, SIZE, hueStyle, type Hue, type PieceId } from '../game/pieces'
 
@@ -9,11 +9,20 @@ export interface Ghost {
   hue: Hue
 }
 
+/** Pieces that just landed, so their tiles squash once. `key` restarts the animation. */
+export interface Landing {
+  ids: Set<PieceId>
+  key: number
+}
+
 interface Props {
-  /** Cells covered by iron blocks. */
+  /** Cells covered by iron blocks, in the order the dice rolled them. */
   blocks: Set<number>
   occupied?: Map<number, PieceId>
   preview?: Ghost
+  landing?: Landing | null
+  /** Changes once per new game: the blocks stamp down and the board thuds. */
+  stampKey?: string | null
   selected?: PieceId | null
   gridRef?: Ref<HTMLDivElement>
   labels?: boolean
@@ -22,9 +31,35 @@ interface Props {
   className?: string
 }
 
-export function Board({ blocks, occupied, preview, selected, gridRef, labels = true, rolling, onPiecePointerDown, className = '' }: Props) {
+/** Where each puff of dust drifts when a block lands. */
+const DUST = [
+  { x: '-60%', y: '10%' },
+  { x: '60%', y: '10%' },
+  { x: '-35%', y: '45%' },
+  { x: '35%', y: '45%' },
+]
+
+export function Board({
+  blocks,
+  occupied,
+  preview,
+  landing,
+  stampKey,
+  selected,
+  gridRef,
+  labels = true,
+  rolling,
+  onPiecePointerDown,
+  className = '',
+}: Props) {
+  const order = [...blocks]
+  const stamping = !!stampKey && !rolling
   return (
-    <div className={`tray ${labels ? 'with-labels' : ''} ${className}`}>
+    <div
+      key={stampKey ?? 'board'}
+      className={`tray ${labels ? 'with-labels' : ''} ${stamping ? 'thud' : ''} ${className}`}
+      style={{ '--blocks': order.length } as CSSProperties}
+    >
       {labels && (
         <>
           <div className="col-labels" aria-hidden>
@@ -45,18 +80,33 @@ export function Board({ blocks, occupied, preview, selected, gridRef, labels = t
           const piece = occupied?.get(i)
           const ghost = preview?.cells.has(i) ? (preview.valid ? 'ghost-valid' : 'ghost-invalid') : ''
           if (blocked)
-            return <div key={i} className={`cell iron ${ghost && 'clash'}`} role="gridcell" aria-label="Blocked" />
-          if (piece)
             return (
               <div
                 key={i}
-                className={`cell tile placed ${selected === piece ? 'selected' : ''} ${ghost && 'clash'}`}
+                className={`cell iron ${stamping ? 'stamping' : ''} ${ghost && 'clash'}`}
+                style={{ '--order': order.indexOf(i) } as CSSProperties}
+                role="gridcell"
+                aria-label="Blocked"
+              >
+                {stamping &&
+                  DUST.map((d, n) => (
+                    <span key={n} className="dust" style={{ '--dx': d.x, '--dy': d.y } as CSSProperties} aria-hidden />
+                  ))}
+              </div>
+            )
+          if (piece) {
+            const lands = landing?.ids.has(piece)
+            return (
+              <div
+                key={lands ? `${i}-${landing!.key}` : i}
+                className={`cell tile placed ${lands ? 'landing' : ''} ${selected === piece ? 'selected' : ''} ${ghost && 'clash'}`}
                 style={hueStyle(PIECE_BY_ID[piece].hue)}
                 role="gridcell"
                 aria-label={PIECE_BY_ID[piece].name}
                 onPointerDown={(e) => onPiecePointerDown?.(piece, e)}
               />
             )
+          }
           return (
             <div
               key={i}

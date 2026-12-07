@@ -383,12 +383,92 @@ input:focus-visible {
     inset 0 2px 0 rgb(255 255 255 / 0.14);
 }
 .grid.rolling .iron {
-  animation: stamp 90ms ease-out;
+  animation: flicker 90ms ease-out;
 }
-@keyframes stamp {
+@keyframes flicker {
   from {
     transform: scale(0.85);
     opacity: 0.6;
+  }
+}
+
+/* ---------- Feel: the roll lands ---------- */
+
+/* Each block drops in one after another, overshoots into the wood, and settles. */
+.iron.stamping {
+  --stamp-delay: calc(var(--order) * 55ms + 60ms);
+  position: relative;
+  animation: stamp-in 300ms ease-out var(--stamp-delay) both;
+}
+@keyframes stamp-in {
+  0% {
+    transform: translateY(-45%) scale(1.3);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(0.92);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* A puff of sawdust kicked out from under each block on impact. */
+.dust {
+  position: absolute;
+  left: 35%;
+  top: 60%;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: var(--chip);
+  pointer-events: none;
+  animation: dust 460ms ease-out calc(var(--stamp-delay) + 160ms) both;
+}
+@keyframes dust {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.5);
+  }
+}
+/* The tray takes the weight of the last block. */
+.tray.thud {
+  animation: thud 170ms ease-out calc((var(--blocks) - 1) * 55ms + 60ms + 165ms);
+}
+@keyframes thud {
+  35% {
+    transform: translateY(4px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- Feel: pieces ---------- */
+
+/* A dropped piece lands with weight: a quick squash, a small rebound, then still. */
+.placed.landing {
+  animation: land 280ms ease-out;
+}
+@keyframes land {
+  0% {
+    transform: scale(1.08);
+  }
+  35% {
+    transform: scale(1.06, 0.9);
+  }
+  65% {
+    transform: scale(0.97, 1.03);
+  }
+  100% {
+    transform: none;
   }
 }
 
@@ -434,6 +514,31 @@ input:focus-visible {
 .floating .lifted {
   cursor: grabbing;
   filter: drop-shadow(0 20px 16px rgb(40 30 20 / 0.3));
+  animation: lift 180ms ease-out;
+}
+/* Picking a piece up: its shadow spreads as it leaves the surface. */
+@keyframes lift {
+  from {
+    filter: drop-shadow(0 3px 2px rgb(40 30 20 / 0.25));
+  }
+}
+/* Running into an iron block or another piece knocks the held piece back. */
+.floating .bump {
+  animation: bump 240ms ease-out;
+}
+@keyframes bump {
+  20% {
+    transform: translateX(-6px) rotate(-1.5deg);
+  }
+  45% {
+    transform: translateX(5px) rotate(1deg);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: none;
+  }
 }
 .floating .lifted .tile {
   --lip-size: max(4px, calc(var(--tile) * 0.1));
@@ -914,7 +1019,17 @@ input:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .dice-row.shaking .die,
-  .grid.rolling .iron {
+  .grid.rolling .iron,
+  .tray.thud,
+  .placed.landing,
+  .floating .bump,
+  .dust {
     animation: none;
+  }
+  /* Blocks still arrive one by one, but fade in instead of dropping. */
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+    }
   }
 }

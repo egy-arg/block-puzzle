@@ -1,5 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   PiArrowClockwiseBold,
   PiBroomBold,
@@ -11,7 +20,7 @@ import {
   PiPauseFill,
   PiTrophyBold,
 } from 'react-icons/pi'
-import { Board } from './components/Board'
+import { Board, type Landing } from './components/Board'
 import { PieceShape } from './components/PieceShape'
 import { PauseOverlay } from './components/PauseOverlay'
 import { HOLD_MS, RollPanel } from './components/RollPanel'
@@ -88,6 +97,9 @@ export default function App() {
   const [shuffleMarks, setShuffleMarks] = useState<Set<number> | null>(null)
   const [thinking, setThinking] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [landing, setLanding] = useState<Landing | null>(null)
+  const [bumpKey, setBumpKey] = useState(0)
+  const prevPieces = useRef(state.pieces)
   const gridRef = useRef<HTMLDivElement>(null)
   const holdStart = useRef(0)
   const stateRef = useRef(state)
@@ -131,6 +143,15 @@ export default function App() {
     document.addEventListener('visibilitychange', hide)
     return () => document.removeEventListener('visibilitychange', hide)
   }, [])
+
+  // Pieces that just arrived on the board (a drop, a hint, a redo) squash as they land.
+  useLayoutEffect(() => {
+    const before = prevPieces.current
+    prevPieces.current = state.pieces
+    if (before === state.pieces || state.phase === 'idle') return
+    const arrived = PIECES.filter((p) => state.pieces[p.id].at !== null && before[p.id].at !== state.pieces[p.id].at)
+    if (arrived.length) setLanding({ ids: new Set(arrived.map((p) => p.id)), key: performance.now() })
+  }, [state.pieces, state.phase])
 
   // Best time
   useEffect(() => {
@@ -292,6 +313,16 @@ export default function App() {
   const occupied = occupancy(state)
   const geo = dragging ? measure(gridRef.current) : null
   const target = dragging && geo ? dropTarget(state, dragging, geo) : null
+  // The dragged piece knocks against whatever is in the way, once each time it runs into something.
+  const clashing = !!(target && target.cover.length > 0 && !target.cells)
+  useEffect(() => {
+    if (clashing) setBumpKey((k) => k + 1)
+  }, [clashing])
+  const isDragging = dragging !== null
+  useEffect(() => {
+    if (!isDragging) setBumpKey(0)
+  }, [isDragging])
+
   const elapsed = elapsedMs(state, now)
   const paused = state.phase === 'paused'
   const tray = (state.setup?.trayOrder ?? []).filter((id) => state.pieces[id].at === null)
@@ -317,6 +348,8 @@ export default function App() {
                 ? { cells: new Set(target.cover), valid: target.cells !== null, hue: PIECE_BY_ID[dragging.id].hue }
                 : undefined
             }
+            landing={landing}
+            stampKey={state.phase === 'idle' ? null : state.setup?.seed}
             selected={state.selected}
             gridRef={gridRef}
             rolling={holding}
@@ -442,12 +475,14 @@ export default function App() {
           animate={{ scale: 1.04, rotate: -2 }}
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
         >
-          <PieceShape
-            cells={shapeOf(dragging.id, state.pieces[dragging.id].orientation)}
-            hue={PIECE_BY_ID[dragging.id].hue}
-            className="lifted"
-            style={{ gap: geo.pitch - geo.cell }}
-          />
+          <div key={bumpKey} className={bumpKey ? 'bump' : ''}>
+            <PieceShape
+              cells={shapeOf(dragging.id, state.pieces[dragging.id].orientation)}
+              hue={PIECE_BY_ID[dragging.id].hue}
+              className="lifted"
+              style={{ gap: geo.pitch - geo.cell }}
+            />
+          </div>
         </motion.div>
       )}
 
