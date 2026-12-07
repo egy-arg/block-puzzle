@@ -345,9 +345,26 @@ input:focus-visible {
     box-shadow 120ms ease-out,
     background-color 120ms ease-out;
 }
-.well.preview {
-  background: color-mix(in oklab, var(--wood-well), var(--cocoa) 14%);
-  box-shadow: inset 0 0 0 3px rgb(62 49 39 / 0.45);
+/* Ghost preview while dragging: the piece's colour with a green edge where it fits, red where it doesn't. */
+.well.ghost-valid {
+  background: color-mix(in oklab, var(--wood-well), var(--c) 45%);
+  box-shadow: inset 0 0 0 3px var(--piece-green-lip);
+}
+.well.ghost-invalid {
+  background: color-mix(in oklab, var(--wood-well), var(--piece-red) 22%);
+  box-shadow: inset 0 0 0 3px var(--piece-red);
+}
+.cell.clash {
+  position: relative;
+}
+.cell.clash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(229 88 78 / 0.3);
+  box-shadow: inset 0 0 0 3px var(--piece-red);
+  pointer-events: none;
 }
 
 .iron {

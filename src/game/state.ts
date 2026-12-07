@@ -22,7 +22,14 @@ export interface GameState {
   /** Total time spent paused, left out of the solve time. */
   pausedMs: number
   assisted: boolean
+  /** Board snapshots for undo and redo. */
+  past: Pieces[]
+  future: Pieces[]
+  /** The board as it was when the current drag picked a piece up. */
+  grabbed: Pieces | null
 }
+
+export type Pieces = Record<PieceId, PieceState>
 
 export type Action =
   | { type: 'start'; setup: GameSetup; now: number }
@@ -34,6 +41,12 @@ export type Action =
   | { type: 'pause'; now: number }
   | { type: 'resume'; now: number }
   | { type: 'reset' }
+  /** A drag has started: remember the board, and lift the piece off it if it was placed. */
+  | { type: 'grab'; id: PieceId }
+  /** A drag was abandoned: put everything back as it was. */
+  | { type: 'cancelDrag' }
+  | { type: 'undo' }
+  | { type: 'redo'; now: number }
 
 const freshPieces = () =>
   Object.fromEntries(PIECES.map((p) => [p.id, { orientation: { rot: 0, flip: false }, at: null }])) as Record<
@@ -51,6 +64,9 @@ export const initialState: GameState = {
   pausedAt: null,
   pausedMs: 0,
   assisted: false,
+  past: [],
+  future: [],
+  grabbed: null,
 }
 
 /** Solve time so far, not counting pauses. */
@@ -91,6 +107,14 @@ export function occupancy(state: GameState, except?: PieceId): Map<number, Piece
   return map
 }
 
+/** The on-board cells a shape would cover at `origin`, ignoring what's already there. */
+export function coverAt(shape: Cell[], origin: { r: number; c: number }): number[] {
+  return shape
+    .map(([dr, dc]) => [origin.r + dr, origin.c + dc])
+    .filter(([r, c]) => r >= 0 && r < SIZE && c >= 0 && c < SIZE)
+    .map(([r, c]) => r * SIZE + c)
+}
+
 /** Cells the piece would cover at `origin`, or null if that spot is taken or off the board. */
 export function fit(state: GameState, id: PieceId, o: Orientation, origin: { r: number; c: number }) {
   const cells = cellsAt(shapeOf(id, o), origin)
@@ -128,7 +152,7 @@ function withWinCheck(state: GameState, now: number): GameState {
   return allPlaced(state.pieces) ? { ...state, phase: 'won', endedAt: now, selected: null } : state
 }
 
-export function reducer(state: GameState, action: Action): GameState {
+function play(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'start':
       return { ...initialState, phase: 'playing', setup: action.setup, startedAt: action.now }
@@ -174,7 +198,47 @@ export function reducer(state: GameState, action: Action): GameState {
       if (next) pieces[next] = solution.get(next)!
       return withWinCheck({ ...state, pieces, assisted: true, selected: next ?? null }, action.now)
     }
+    case 'grab': {
+      if (state.phase !== 'playing' || state.grabbed) return state
+      const p = state.pieces[action.id]
+      return { ...state, grabbed: state.pieces, pieces: { ...state.pieces, [action.id]: { ...p, at: null } } }
+    }
+    case 'cancelDrag':
+      return state.grabbed ? { ...state, pieces: state.grabbed, grabbed: null } : state
+    case 'undo': {
+      if (state.phase !== 'playing' || state.grabbed || state.past.length === 0) return state
+      const pieces = state.past[state.past.length - 1]
+      return { ...state, pieces, past: state.past.slice(0, -1), future: [...state.future, state.pieces], selected: null }
+    }
+    case 'redo': {
+      if (state.phase !== 'playing' || state.grabbed || state.future.length === 0) return state
+      const pieces = state.future[state.future.length - 1]
+      return withWinCheck(
+        { ...state, pieces, future: state.future.slice(0, -1), past: [...state.past, state.pieces], selected: null },
+        action.now,
+      )
+    }
   }
+}
+
+/** What undo cares about: where placed pieces sit and which way they face. Tray rotations don't count. */
+function boardKey(pieces: Pieces): string {
+  return JSON.stringify(PIECES.filter((p) => pieces[p.id].at !== null).map((p) => [p.id, pieces[p.id]]))
+}
+
+const MOVES = new Set<Action['type']>(['place', 'transform', 'clear', 'hint'])
+
+export function reducer(state: GameState, action: Action): GameState {
+  const next = play(state, action)
+  if (!MOVES.has(action.type) || next === state) return next
+  // A drag is one move, however many times the piece turned in the air.
+  if (state.grabbed) {
+    if (action.type !== 'place') return next
+    const changed = boardKey(next.pieces) !== boardKey(state.grabbed)
+    return { ...next, grabbed: null, ...(changed && { past: [...state.past, state.grabbed], future: [] }) }
+  }
+  if (boardKey(next.pieces) === boardKey(state.pieces)) return next
+  return { ...next, past: [...state.past, state.pieces], future: [] }
 }
 
 function sameCells(state: GameState, id: PieceId, want: PieceState) {

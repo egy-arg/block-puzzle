@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   PiArrowClockwiseBold,
-  PiArrowCounterClockwiseBold,
+  PiBroomBold,
+  PiArrowUUpLeftBold,
+  PiArrowUUpRightBold,
   PiCopyBold,
   PiFlipHorizontalBold,
   PiLightbulbFill,
@@ -18,7 +20,7 @@ import { Wordmark } from './components/Wordmark'
 import { DICE_CELLS } from './game/dice'
 import { PIECES, PIECE_BY_ID, SIZE, bounds, type PieceId } from './game/pieces'
 import { parseSeed, randomSeed, setupFromSeed } from './game/seed'
-import { currentPlacements, elapsedMs, fit, initialState, occupancy, reducer, shapeOf, type GameState } from './game/state'
+import { coverAt, currentPlacements, elapsedMs, fit, initialState, occupancy, reducer, shapeOf, type GameState } from './game/state'
 import { requestSolve } from './solverClient'
 import { formatClock, formatTime, readBest, writeBest } from './time'
 
@@ -62,7 +64,15 @@ function dropTarget(state: GameState, drag: Drag, geo: Geometry) {
   const left = drag.x - w / 2
   const top = cy - h / 2
   const origin = { r: Math.round((top - geo.top) / geo.pitch), c: Math.round((left - geo.left) / geo.pitch) }
-  return { left, top, origin, cells: fit(state, drag.id, o, origin) }
+  return {
+    left,
+    top,
+    origin,
+    /** Cells it would fill, or null when it doesn't fit there. */
+    cells: fit(state, drag.id, o, origin),
+    /** The board cells under it, fitting or not, for the ghost preview. */
+    cover: coverAt(shapeOf(drag.id, o), origin),
+  }
 }
 
 const randomBlocks = () => new Set(DICE_CELLS.map((faces) => faces[Math.floor(Math.random() * faces.length)]))
@@ -114,6 +124,7 @@ export default function App() {
     const hide = () => {
       if (document.hidden) {
         setDrag(null)
+        dispatch({ type: 'cancelDrag' })
         dispatch({ type: 'pause', now: performance.now() })
       }
     }
@@ -124,7 +135,7 @@ export default function App() {
   // Best time
   useEffect(() => {
     if (state.phase !== 'won' || state.assisted || state.endedAt === null) return
-    const ms = state.endedAt - state.startedAt
+    const ms = elapsedMs(state, state.endedAt)
     if (best === null || ms < best) {
       writeBest(ms)
       setBest(ms)
@@ -168,7 +179,7 @@ export default function App() {
       const d = dragRef.current
       if (!d || e.pointerId !== d.pointerId) return
       const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD
-      if (moved && !d.moved && d.fromBoard) dispatch({ type: 'place', id: d.id, at: null, now: performance.now() })
+      if (moved && !d.moved) dispatch({ type: 'grab', id: d.id })
       setDrag({ ...d, x: e.clientX, y: e.clientY, moved })
     }
     const up = (e: PointerEvent) => {
@@ -187,7 +198,10 @@ export default function App() {
       }
       setDrag(null)
     }
-    const cancel = () => setDrag(null)
+    const cancel = () => {
+      setDrag(null)
+      dispatch({ type: 'cancelDrag' })
+    }
     const wheel = (e: WheelEvent) => {
       if (dragRef.current?.moved) {
         e.preventDefault()
@@ -206,21 +220,32 @@ export default function App() {
     }
   }, [drag !== null, transform]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keyboard: R rotate, F flip, Esc drop back to the tray.
+  // Keyboard: R rotate, F flip, Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z or Ctrl+Y redo, Esc cancel, P pause.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return
       const phase = stateRef.current.phase
       if (e.key === 'p' || e.key === 'P') {
         setDrag(null)
+        dispatch({ type: 'cancelDrag' })
         dispatch({ type: phase === 'paused' ? 'resume' : 'pause', now: performance.now() })
         return
       }
       if (phase !== 'playing') return
-      if (e.key === 'r' || e.key === 'R') transform('rotate')
+      const mod = e.metaKey || e.ctrlKey
+      const k = e.key.toLowerCase()
+      if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) {
+        e.preventDefault()
+        dispatch({ type: 'redo', now: performance.now() })
+      } else if (mod && k === 'z') {
+        e.preventDefault()
+        dispatch({ type: 'undo' })
+      } else if (mod) return
+      else if (e.key === 'r' || e.key === 'R') transform('rotate')
       else if (e.key === 'f' || e.key === 'F') transform('flip')
       else if (e.key === 'Escape') {
         setDrag(null)
+        dispatch({ type: 'cancelDrag' })
         dispatch({ type: 'select', id: null })
       }
     }
@@ -287,7 +312,11 @@ export default function App() {
           <Board
             blocks={blocks}
             occupied={occupied}
-            preview={target?.cells ? new Set(target.cells) : undefined}
+            preview={
+              dragging && target && target.cover.length > 0
+                ? { cells: new Set(target.cover), valid: target.cells !== null, hue: PIECE_BY_ID[dragging.id].hue }
+                : undefined
+            }
             selected={state.selected}
             gridRef={gridRef}
             rolling={holding}
@@ -360,7 +389,7 @@ export default function App() {
                 })}
                 {tray.length === 0 && <span className="muted">All pieces placed</span>}
               </div>
-              <span className="key-hints desktop-only">Drag to place · Tap again or R to rotate · F to flip · P to pause</span>
+              <span className="key-hints desktop-only">Drag to place · R rotate · F flip · Ctrl+Z undo · P pause</span>
             </section>
 
             <div className="area-actions">
@@ -368,12 +397,29 @@ export default function App() {
                 <PiLightbulbFill /> {thinking ? 'Thinking…' : 'Show a hint'}
               </button>
               <button
-                className="btn secondary"
-                onClick={() => dispatch({ type: 'clear' })}
-                disabled={state.phase !== 'playing'}
-                aria-label="Clear board"
+                className="btn secondary icon"
+                onClick={() => dispatch({ type: 'undo' })}
+                disabled={state.phase !== 'playing' || state.past.length === 0}
+                aria-label="Undo"
+                title="Undo (Ctrl+Z)"
               >
-                <PiArrowCounterClockwiseBold /> <span className="btn-label">Clear board</span>
+                <PiArrowUUpLeftBold />
+              </button>
+              <button
+                className="btn secondary icon"
+                onClick={() => dispatch({ type: 'redo', now: performance.now() })}
+                disabled={state.phase !== 'playing' || state.future.length === 0}
+                aria-label="Redo"
+                title="Redo (Ctrl+Shift+Z)"
+              >
+                <PiArrowUUpRightBold />
+              </button>
+              <button
+                className="btn ghost desktop-action"
+                onClick={() => dispatch({ type: 'clear' })}
+                disabled={state.phase !== 'playing' || tray.length === PIECES.length}
+              >
+                <PiBroomBold /> Clear board
               </button>
               <div className="piece-controls">
                 <button className="btn primary" onClick={() => transform('rotate')} disabled={!state.selected}>

@@ -1,4 +1,4 @@
-export const GAME_NAME = 'Untitled'
+export const GAME_NAME = 'Tactile'
 
 export function Wordmark() {
   return (

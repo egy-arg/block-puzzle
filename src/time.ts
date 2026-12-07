@@ -12,11 +12,13 @@ export function formatClock(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const BEST_KEY = 'untitled.best-ms'
+const BEST_KEY = 'tactile.best-ms'
+/** Where best times were kept before the game had a name. */
+const OLD_BEST_KEY = 'untitled.best-ms'
 
 export function readBest(): number | null {
   try {
-    const v = Number(localStorage.getItem(BEST_KEY))
+    const v = Number(localStorage.getItem(BEST_KEY) ?? localStorage.getItem(OLD_BEST_KEY))
     return v > 0 ? v : null
   } catch {
     return null
