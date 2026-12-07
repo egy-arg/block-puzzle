@@ -1,12 +1,19 @@
 import type { PointerEvent, Ref } from 'react'
 import { ROWS } from '../game/dice'
-import { PIECE_BY_ID, SIZE, hueStyle, type PieceId } from '../game/pieces'
+import { PIECE_BY_ID, SIZE, hueStyle, type Hue, type PieceId } from '../game/pieces'
+
+/** Where a dragged piece would land: shown in its colour with a green edge, or red where it clashes. */
+export interface Ghost {
+  cells: Set<number>
+  valid: boolean
+  hue: Hue
+}
 
 interface Props {
   /** Cells covered by iron blocks. */
   blocks: Set<number>
   occupied?: Map<number, PieceId>
-  preview?: Set<number>
+  preview?: Ghost
   selected?: PieceId | null
   gridRef?: Ref<HTMLDivElement>
   labels?: boolean
@@ -36,19 +43,28 @@ export function Board({ blocks, occupied, preview, selected, gridRef, labels = t
         {Array.from({ length: SIZE * SIZE }, (_, i) => {
           const blocked = blocks.has(i)
           const piece = occupied?.get(i)
-          if (blocked) return <div key={i} className="cell iron" role="gridcell" aria-label="Blocked" />
+          const ghost = preview?.cells.has(i) ? (preview.valid ? 'ghost-valid' : 'ghost-invalid') : ''
+          if (blocked)
+            return <div key={i} className={`cell iron ${ghost && 'clash'}`} role="gridcell" aria-label="Blocked" />
           if (piece)
             return (
               <div
                 key={i}
-                className={`cell tile placed ${selected === piece ? 'selected' : ''}`}
+                className={`cell tile placed ${selected === piece ? 'selected' : ''} ${ghost && 'clash'}`}
                 style={hueStyle(PIECE_BY_ID[piece].hue)}
                 role="gridcell"
                 aria-label={PIECE_BY_ID[piece].name}
                 onPointerDown={(e) => onPiecePointerDown?.(piece, e)}
               />
             )
-          return <div key={i} className={`cell well ${preview?.has(i) ? 'preview' : ''}`} role="gridcell" />
+          return (
+            <div
+              key={i}
+              className={`cell well ${ghost}`}
+              style={ghost === 'ghost-valid' ? hueStyle(preview!.hue) : undefined}
+              role="gridcell"
+            />
+          )
         })}
       </div>
     </div>

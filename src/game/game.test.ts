@@ -3,6 +3,7 @@ import { DICE_CELLS } from './dice'
 import { PIECES, allOrientations, orient } from './pieces'
 import { formatSeedInput, parseSeed, randomSeed, setupFromSeed } from './seed'
 import { solve } from './solver'
+import { initialState, reducer } from './state'
 
 describe('pieces', () => {
   test('the nine pieces fill the 29 free cells exactly', () => {
@@ -85,5 +86,56 @@ describe('pause', () => {
     s = reducer(s, { type: 'resume', now: 40_000 })
     expect(elapsedMs(s, 45_000)).toBe(15_000)
     expect(reducer(s, { type: 'place', id: 'mono', at: 0, now: 46_000 }).phase).toBe('playing')
+  })
+})
+
+describe('undo and redo', () => {
+  const setup = () => {
+    let s = reducer(initialState, { type: 'start', setup: setupFromSeed('K7QM-3PZD'), now: 0 })
+    const spot = solve(s.setup!.blockers)!.find((p) => p.pieceId === 'mono')!.cells[0]
+    return { s, spot }
+  }
+
+  test('a placement can be undone and redone', () => {
+    let { s, spot } = setup()
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 1 })
+    expect(s.past).toHaveLength(1)
+    s = reducer(s, { type: 'undo' })
+    expect(s.pieces.mono.at).toBeNull()
+    s = reducer(s, { type: 'redo', now: 2 })
+    expect(s.pieces.mono.at).toBe(spot)
+  })
+
+  test('a whole drag is one step, and rotating in the tray is none', () => {
+    let { s, spot } = setup()
+    s = reducer(s, { type: 'transform', id: 'l', kind: 'rotate' })
+    expect(s.past).toHaveLength(0)
+    s = reducer(s, { type: 'grab', id: 'mono' })
+    s = reducer(s, { type: 'transform', id: 'mono', kind: 'rotate' })
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 1 })
+    expect(s.past).toHaveLength(1)
+    expect(s.grabbed).toBeNull()
+  })
+
+  test('dropping a piece back where it was records nothing; cancelling restores it', () => {
+    let { s, spot } = setup()
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 1 })
+    s = reducer(s, { type: 'grab', id: 'mono' })
+    expect(s.pieces.mono.at).toBeNull()
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 2 })
+    expect(s.past).toHaveLength(1)
+    s = reducer(s, { type: 'grab', id: 'mono' })
+    s = reducer(s, { type: 'cancelDrag' })
+    expect(s.pieces.mono.at).toBe(spot)
+  })
+
+  test('a new move clears redo', () => {
+    let { s, spot } = setup()
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 1 })
+    s = reducer(s, { type: 'undo' })
+    s = reducer(s, { type: 'clear' })
+    expect(s.future).toHaveLength(1)
+    s = reducer(s, { type: 'place', id: 'mono', at: spot, now: 2 })
+    expect(s.future).toHaveLength(0)
   })
 })
