@@ -12,6 +12,24 @@ export function formatClock(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+const SOUND_KEY = 'tactile.sound'
+
+export function readSoundOn(): boolean {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export function writeSoundOn(on: boolean) {
+  try {
+    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 const BEST_KEY = 'tactile.best-ms'
 /** Where best times were kept before the game had a name. */
 const OLD_BEST_KEY = 'untitled.best-ms'

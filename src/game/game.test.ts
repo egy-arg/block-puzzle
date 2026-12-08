@@ -139,3 +139,16 @@ describe('undo and redo', () => {
     expect(s.future).toHaveLength(0)
   })
 })
+
+describe('stamp waves', () => {
+  test('seven blocks land in three waves of 2, 2 and 3, each wave later than the last', async () => {
+    const { stampTiming, WAVE_IMPACTS } = await import('../feel/stamp')
+    const timings = Array.from({ length: 7 }, (_, i) => stampTiming(i))
+    expect(timings.map((t) => t.wave)).toEqual([0, 0, 1, 1, 2, 2, 2])
+    expect(WAVE_IMPACTS).toHaveLength(3)
+    expect([...WAVE_IMPACTS].sort((a, b) => a - b)).toEqual(WAVE_IMPACTS)
+    // Every block in a wave starts before the next wave does.
+    expect(timings[1].delay).toBeLessThan(timings[2].delay)
+    expect(timings[3].delay).toBeLessThan(timings[4].delay)
+  })
+})

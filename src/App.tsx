@@ -1,17 +1,27 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   PiArrowClockwiseBold,
-  PiBroomBold,
   PiArrowUUpLeftBold,
   PiArrowUUpRightBold,
-  PiCopyBold,
   PiFlipHorizontalBold,
   PiLightbulbFill,
   PiPauseFill,
+  PiSpeakerHighBold,
+  PiSpeakerSlashBold,
   PiTrophyBold,
 } from 'react-icons/pi'
-import { Board } from './components/Board'
+import { Board, type Landing } from './components/Board'
 import { PieceShape } from './components/PieceShape'
 import { PauseOverlay } from './components/PauseOverlay'
 import { HOLD_MS, RollPanel } from './components/RollPanel'
@@ -21,8 +31,12 @@ import { DICE_CELLS } from './game/dice'
 import { PIECES, PIECE_BY_ID, SIZE, bounds, type PieceId } from './game/pieces'
 import { parseSeed, randomSeed, setupFromSeed } from './game/seed'
 import { coverAt, currentPlacements, elapsedMs, fit, initialState, occupancy, reducer, shapeOf, type GameState } from './game/state'
+import { haptic, hapticStamps } from './feel/haptics'
+import { LAST_WAVE, WAVE_IMPACTS } from './feel/stamp'
+import { play, setMuted, unlockAudio } from './feel/sound'
 import { requestSolve } from './solverClient'
-import { formatClock, formatTime, readBest, writeBest } from './time'
+import { useCopy } from './useCopy'
+import { formatClock, formatTime, readBest, readSoundOn, writeBest, writeSoundOn } from './time'
 
 /** How far above a finger a dragged piece floats, in px, so it isn't hidden under the thumb. */
 const TOUCH_LIFT = 72
@@ -75,6 +89,20 @@ function dropTarget(state: GameState, drag: Drag, geo: Geometry) {
   }
 }
 
+/** A slight, fixed tilt for each loose piece, so the table looks handled rather than lined up. */
+const TILTS = [-7, 5, -3, 8, -5, 4, -8, 6, -4]
+
+/**
+ * Each piece's spot is a square as wide as its longest side in any orientation, so turning
+ * or flipping it never changes the spot's size or nudges its neighbours.
+ */
+const SPAN = Object.fromEntries(
+  PIECES.map((p) => {
+    const { rows, cols } = bounds(p.cells)
+    return [p.id, Math.max(rows, cols)]
+  }),
+) as Record<PieceId, number>
+
 const randomBlocks = () => new Set(DICE_CELLS.map((faces) => faces[Math.floor(Math.random() * faces.length)]))
 
 export default function App() {
@@ -87,7 +115,11 @@ export default function App() {
   const [tooShort, setTooShort] = useState(false)
   const [shuffleMarks, setShuffleMarks] = useState<Set<number> | null>(null)
   const [thinking, setThinking] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopy()
+  const [landing, setLanding] = useState<Landing | null>(null)
+  const [bumpKey, setBumpKey] = useState(0)
+  const [soundOn, setSoundOn] = useState(readSoundOn)
+  const prevPieces = useRef(state.pieces)
   const gridRef = useRef<HTMLDivElement>(null)
   const holdStart = useRef(0)
   const stateRef = useRef(state)
@@ -95,7 +127,24 @@ export default function App() {
   const dragRef = useRef(drag)
   dragRef.current = drag
 
+  useEffect(() => setMuted(!soundOn), [soundOn])
+
+  // Browsers keep audio locked until the first tap or key press.
+  useEffect(() => {
+    const unlock = () => unlockAudio()
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
+
   const start = useCallback((seed: string) => {
+    // The blocks land in three waves: boom, boom, BOOM. A pulse per wave on Android, one tap on iPhone.
+    WAVE_IMPACTS.forEach((ms, wave) => play(wave === LAST_WAVE ? 'boom' : 'stamp', ms / 1000))
+    hapticStamps(WAVE_IMPACTS.map((at, wave) => ({ at, ms: wave === LAST_WAVE ? 40 : 16 })))
+    haptic('thud')
     dispatch({ type: 'start', setup: setupFromSeed(seed), now: performance.now() })
     setNewBest(false)
     history.replaceState(null, '', `?seed=${seed}`)
@@ -132,8 +181,18 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', hide)
   }, [])
 
+  // Pieces that just arrived on the board (a drop, a hint, a redo) squash as they land.
+  useLayoutEffect(() => {
+    const before = prevPieces.current
+    prevPieces.current = state.pieces
+    if (before === state.pieces || state.phase === 'idle') return
+    const arrived = PIECES.filter((p) => state.pieces[p.id].at !== null && before[p.id].at !== state.pieces[p.id].at)
+    if (arrived.length) setLanding({ ids: new Set(arrived.map((p) => p.id)), key: performance.now() })
+  }, [state.pieces, state.phase])
+
   // Best time
   useEffect(() => {
+    if (state.phase === 'won') play('win', 0.12)
     if (state.phase !== 'won' || state.assisted || state.endedAt === null) return
     const ms = elapsedMs(state, state.endedAt)
     if (best === null || ms < best) {
@@ -148,12 +207,17 @@ export default function App() {
   useEffect(() => {
     if (!holding) return
     setShuffleMarks(randomBlocks())
-    const t = setInterval(() => setShuffleMarks(randomBlocks()), 90)
+    const t = setInterval(() => {
+      setShuffleMarks(randomBlocks())
+      play('rattle')
+    }, 90)
     return () => clearInterval(t)
   }, [holding])
 
   const onHoldStart = () => {
     holdStart.current = performance.now()
+    unlockAudio()
+    haptic('tick')
     setTooShort(false)
     setHolding(true)
   }
@@ -169,6 +233,8 @@ export default function App() {
     const d = dragRef.current
     const id = d?.moved ? d.id : stateRef.current.selected
     if (!id) return
+    play('turn')
+    haptic('tick')
     dispatch({ type: 'transform', id, kind })
   }, [])
 
@@ -179,7 +245,10 @@ export default function App() {
       const d = dragRef.current
       if (!d || e.pointerId !== d.pointerId) return
       const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD
-      if (moved && !d.moved) dispatch({ type: 'grab', id: d.id })
+      if (moved && !d.moved) {
+        play('pick')
+        dispatch({ type: 'grab', id: d.id })
+      }
       setDrag({ ...d, x: e.clientX, y: e.clientY, moved })
     }
     const up = (e: PointerEvent) => {
@@ -188,12 +257,22 @@ export default function App() {
       const s = stateRef.current
       if (!d.moved) {
         // A tap selects; a second tap on the selected piece turns it.
-        if (s.selected === d.id) dispatch({ type: 'transform', id: d.id, kind: 'rotate' })
-        else dispatch({ type: 'select', id: d.id })
+        if (s.selected === d.id) {
+          play('turn')
+          haptic('tick')
+          dispatch({ type: 'transform', id: d.id, kind: 'rotate' })
+        } else dispatch({ type: 'select', id: d.id })
       } else {
         const geo = measure(gridRef.current)
         const target = geo && dropTarget(s, { ...d, x: e.clientX, y: e.clientY }, geo)
         const at = target?.cells ? target.origin.r * SIZE + target.origin.c : null
+        if (at === null) play('miss')
+        else {
+          play('lock')
+          // The last piece in: a bigger buzz, fired here so iOS counts it as part of the tap.
+          const solved = PIECES.every((p) => p.id === d.id || s.pieces[p.id].at !== null)
+          haptic(solved ? 'success' : 'thud')
+        }
         dispatch({ type: 'place', id: d.id, at, now: performance.now() })
       }
       setDrag(null)
@@ -220,6 +299,17 @@ export default function App() {
     }
   }, [drag !== null, transform]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const undo = useCallback(() => {
+    if (stateRef.current.past.length === 0) return
+    play('turn')
+    dispatch({ type: 'undo' })
+  }, [])
+  const redo = useCallback(() => {
+    if (stateRef.current.future.length === 0) return
+    play('turn')
+    dispatch({ type: 'redo', now: performance.now() })
+  }, [])
+
   // Keyboard: R rotate, F flip, Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z or Ctrl+Y redo, Esc cancel, P pause.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -236,10 +326,10 @@ export default function App() {
       const k = e.key.toLowerCase()
       if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) {
         e.preventDefault()
-        dispatch({ type: 'redo', now: performance.now() })
+        redo()
       } else if (mod && k === 'z') {
         e.preventDefault()
-        dispatch({ type: 'undo' })
+        undo()
       } else if (mod) return
       else if (e.key === 'r' || e.key === 'R') transform('rotate')
       else if (e.key === 'f' || e.key === 'F') transform('flip')
@@ -251,7 +341,7 @@ export default function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [transform])
+  }, [transform, undo, redo])
 
   const beginDrag = (id: PieceId, fromBoard: boolean) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (state.phase !== 'playing' || e.button > 0) return
@@ -276,14 +366,15 @@ export default function App() {
     const solution =
       (await requestSolve(blocked, currentPlacements(state))) ?? (await requestSolve(blocked, []))
     setThinking(false)
-    if (solution) dispatch({ type: 'hint', solution, now: performance.now() })
+    if (solution) {
+      play('lock')
+      haptic('thud')
+      dispatch({ type: 'hint', solution, now: performance.now() })
+    }
   }
 
-  const copySeed = async () => {
-    if (!state.setup) return
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}?seed=${state.setup.seed}`)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1600)
+  const copySeed = () => {
+    if (state.setup) void copy(state.setup.seed)
   }
 
   const blocks = useMemo(() => shuffleMarks ?? new Set(state.setup?.blockers ?? []), [shuffleMarks, state.setup])
@@ -292,18 +383,49 @@ export default function App() {
   const occupied = occupancy(state)
   const geo = dragging ? measure(gridRef.current) : null
   const target = dragging && geo ? dropTarget(state, dragging, geo) : null
+  // The dragged piece knocks against whatever is in the way, once each time it runs into something.
+  const clashing = !!(target && target.cover.length > 0 && !target.cells)
+  useEffect(() => {
+    if (!clashing) return
+    setBumpKey((k) => k + 1)
+    play('bump')
+    haptic('tick')
+  }, [clashing])
+  const isDragging = dragging !== null
+  useEffect(() => {
+    if (!isDragging) setBumpKey(0)
+  }, [isDragging])
+
   const elapsed = elapsedMs(state, now)
   const paused = state.phase === 'paused'
-  const tray = (state.setup?.trayOrder ?? []).filter((id) => state.pieces[id].at === null)
   const playing = state.phase !== 'idle'
 
   return (
     <div className="app">
       <header className="topbar">
         <Wordmark />
-        <div className="best">
-          <PiTrophyBold />
-          <span>{best === null ? 'No best yet' : `Best ${formatTime(best)}`}</span>
+        <div className="topbar-end">
+          <div className="best">
+            <PiTrophyBold />
+            <span>{best === null ? 'No best yet' : `Best ${formatTime(best)}`}</span>
+          </div>
+          <button
+            className="btn ghost icon sound-toggle"
+            onClick={() => {
+              const on = !soundOn
+              setSoundOn(on)
+              writeSoundOn(on)
+              if (on) {
+                setMuted(false)
+                play('turn')
+              }
+            }}
+            aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
+            aria-pressed={!soundOn}
+            title={soundOn ? 'Sound on' : 'Sound off'}
+          >
+            {soundOn ? <PiSpeakerHighBold /> : <PiSpeakerSlashBold />}
+          </button>
         </div>
       </header>
 
@@ -317,10 +439,62 @@ export default function App() {
                 ? { cells: new Set(target.cover), valid: target.cells !== null, hue: PIECE_BY_ID[dragging.id].hue }
                 : undefined
             }
+            landing={landing}
+            stampKey={state.phase === 'idle' ? null : state.setup?.seed}
             selected={state.selected}
             gridRef={gridRef}
             rolling={holding}
+            labels={!playing}
             onPiecePointerDown={(id, e) => beginDrag(id, true)(e)}
+            frame={
+              playing && state.setup ? (
+                <>
+                  {/* Time engraved on top, seed stamped below, the controls as pegs on the corners. */}
+                  <span className="engraved-time" aria-label="Time">
+                    {formatClock(elapsed)}
+                  </span>
+                  <button className="stamped-seed" onClick={copySeed} title="Copy the seed">
+                    {copied ? 'Seed copied' : `Seed ${state.setup.seed}`}
+                  </button>
+                  <button
+                    className="peg peg-tl"
+                    onClick={() => dispatch({ type: 'pause', now: performance.now() })}
+                    disabled={state.phase !== 'playing'}
+                    aria-label="Pause"
+                    title="Pause (P)"
+                  >
+                    <PiPauseFill />
+                  </button>
+                  <button
+                    className="peg peg-tr hint"
+                    onClick={hint}
+                    disabled={thinking || state.phase !== 'playing'}
+                    aria-label="Show a hint"
+                    title="Show a hint"
+                  >
+                    <PiLightbulbFill />
+                  </button>
+                  <button
+                    className="peg peg-bl"
+                    onClick={undo}
+                    disabled={state.phase !== 'playing' || state.past.length === 0}
+                    aria-label="Undo"
+                    title="Undo (Ctrl+Z)"
+                  >
+                    <PiArrowUUpLeftBold />
+                  </button>
+                  <button
+                    className="peg peg-br"
+                    onClick={redo}
+                    disabled={state.phase !== 'playing' || state.future.length === 0}
+                    aria-label="Redo"
+                    title="Redo (Ctrl+Shift+Z)"
+                  >
+                    <PiArrowUUpRightBold />
+                  </button>
+                </>
+              ) : undefined
+            }
           />
         </div>
 
@@ -336,99 +510,43 @@ export default function App() {
           </aside>
         ) : (
           <>
-            <div className="area-timer">
-              <div className="time-stack">
-                <span className="label">Time</span>
-                <span className="time-chip chip" aria-label="Time">
-                  {formatClock(elapsed)}
-                </span>
-                <button className="seed-row-button" onClick={copySeed} title="Copy a link to this seed">
-                  <span>{copied ? 'Link copied' : `Seed ${state.setup?.seed}`}</span>
-                  <PiCopyBold />
-                </button>
-              </div>
-              <button
-                className="btn secondary icon pause-button"
-                onClick={() => dispatch({ type: 'pause', now: performance.now() })}
-                disabled={state.phase !== 'playing'}
-                aria-label="Pause"
-                title="Pause (P)"
-              >
-                <PiPauseFill />
-              </button>
-              <button
-                className="btn hint icon mobile-only"
-                onClick={hint}
-                disabled={thinking || state.phase !== 'playing'}
-                aria-label="Show a hint"
-              >
-                <PiLightbulbFill />
-              </button>
-            </div>
-
-            <section className="area-tray piece-tray" aria-label="Pieces left">
-              <div className="tray-header">
-                <span className="label">Pieces left</span>
-                <span className="tray-count">
-                  {tray.length} / {PIECES.length}
-                </span>
-              </div>
-              <div className="tray-pieces">
-                {tray.map((id) => {
-                  const lifted = dragging?.id === id
+            {/* The pieces lie loose on the table around the board. Each keeps its spot, so nothing jumps as you place pieces. */}
+            <div className="area-rack">
+            {[state.setup?.trayOrder.slice(0, 5) ?? [], state.setup?.trayOrder.slice(5) ?? []].map((ids, side) => (
+              <section key={side} className={`area-table table-${side ? 'right' : 'left'}`} aria-label="Pieces">
+                {ids.map((id, n) => {
+                  const placed = state.pieces[id].at !== null
                   return (
-                    <div key={id} className={`tray-slot chip ${state.selected === id ? 'selected' : ''}`}>
+                    <div
+                      key={id}
+                      className={`loose-piece ${state.selected === id ? 'selected' : ''} ${placed ? 'gone' : ''}`}
+                      style={
+                        {
+                          '--tilt': `${TILTS[(side * 5 + n) % TILTS.length]}deg`,
+                          '--span': SPAN[id],
+                        } as CSSProperties
+                      }
+                    >
                       <PieceShape
                         cells={shapeOf(id, state.pieces[id].orientation)}
                         hue={PIECE_BY_ID[id].hue}
-                        className={lifted ? 'ghosted' : ''}
-                        onPointerDown={beginDrag(id, false)}
+                        className={dragging?.id === id ? 'ghosted' : ''}
+                        onPointerDown={placed ? undefined : beginDrag(id, false)}
                       />
                     </div>
                   )
                 })}
-                {tray.length === 0 && <span className="muted">All pieces placed</span>}
-              </div>
-              <span className="key-hints desktop-only">Drag to place · R rotate · F flip · Ctrl+Z undo · P pause</span>
-            </section>
-
-            <div className="area-actions">
-              <button className="btn hint desktop-action" onClick={hint} disabled={thinking || state.phase !== 'playing'}>
-                <PiLightbulbFill /> {thinking ? 'Thinking…' : 'Show a hint'}
+              </section>
+            ))}
+            </div>
+            <p className="key-hints desktop-only">Drag to place · Tap or R to turn · F flip · Ctrl+Z undo · P pause</p>
+            <div className="area-controls piece-controls">
+              <button className="btn primary" onClick={() => transform('rotate')} disabled={!state.selected}>
+                <PiArrowClockwiseBold /> Rotate
               </button>
-              <button
-                className="btn secondary icon"
-                onClick={() => dispatch({ type: 'undo' })}
-                disabled={state.phase !== 'playing' || state.past.length === 0}
-                aria-label="Undo"
-                title="Undo (Ctrl+Z)"
-              >
-                <PiArrowUUpLeftBold />
+              <button className="btn secondary" onClick={() => transform('flip')} disabled={!state.selected}>
+                <PiFlipHorizontalBold /> Flip
               </button>
-              <button
-                className="btn secondary icon"
-                onClick={() => dispatch({ type: 'redo', now: performance.now() })}
-                disabled={state.phase !== 'playing' || state.future.length === 0}
-                aria-label="Redo"
-                title="Redo (Ctrl+Shift+Z)"
-              >
-                <PiArrowUUpRightBold />
-              </button>
-              <button
-                className="btn ghost desktop-action"
-                onClick={() => dispatch({ type: 'clear' })}
-                disabled={state.phase !== 'playing' || tray.length === PIECES.length}
-              >
-                <PiBroomBold /> Clear board
-              </button>
-              <div className="piece-controls">
-                <button className="btn primary" onClick={() => transform('rotate')} disabled={!state.selected}>
-                  <PiArrowClockwiseBold /> Rotate
-                </button>
-                <button className="btn secondary" onClick={() => transform('flip')} disabled={!state.selected}>
-                  <PiFlipHorizontalBold /> Flip
-                </button>
-              </div>
             </div>
           </>
         )}
@@ -442,12 +560,14 @@ export default function App() {
           animate={{ scale: 1.04, rotate: -2 }}
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
         >
-          <PieceShape
-            cells={shapeOf(dragging.id, state.pieces[dragging.id].orientation)}
-            hue={PIECE_BY_ID[dragging.id].hue}
-            className="lifted"
-            style={{ gap: geo.pitch - geo.cell }}
-          />
+          <div key={bumpKey} className={bumpKey ? 'bump' : ''}>
+            <PieceShape
+              cells={shapeOf(dragging.id, state.pieces[dragging.id].orientation)}
+              hue={PIECE_BY_ID[dragging.id].hue}
+              className="lifted"
+              style={{ gap: geo.pitch - geo.cell }}
+            />
+          </div>
         </motion.div>
       )}
 
