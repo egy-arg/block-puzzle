@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PiPlayBold, PiSignOutBold } from 'react-icons/pi'
+import { PiCheckBold, PiCopyBold, PiPlayBold, PiSignOutBold } from 'react-icons/pi'
 import { formatTime } from '../time'
+import { useCopy } from '../useCopy'
 
 interface Props {
   ms: number
@@ -12,9 +13,12 @@ interface Props {
 
 export function PauseOverlay({ ms, seed, onResume, onQuit }: Props) {
   const [confirming, setConfirming] = useState(false)
+  const [copied, copy] = useCopy()
   const resumeRef = useRef<HTMLButtonElement>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => resumeRef.current?.focus(), [])
+  // Focus the safe choice on each step: Resume, then Keep playing.
+  useEffect(() => (confirming ? keepRef : resumeRef).current?.focus(), [confirming])
 
   return (
     <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
@@ -33,17 +37,26 @@ export function PauseOverlay({ ms, seed, onResume, onQuit }: Props) {
               <h2 id="pause-title" className="dialog-title">
                 Quit this game?
               </h2>
-              <p className="lede">
-                Your time won’t be saved. You can come back to this board any time with seed{' '}
-                <span className="seed-inline">{seed}</span>.
-              </p>
+              <p className="lede">Your time won’t be saved. Copy the seed to come back to this board later.</p>
             </div>
+            <button className="stat-row chip copyable dialog-seed" onClick={() => copy(seed)} aria-label={`Copy seed ${seed}`}>
+              <span className="label">{copied ? 'Seed copied' : 'Seed'}</span>
+              <span className="stat-value">
+                {seed}
+                <span className={`copy-icon ${copied ? 'done' : ''}`} aria-hidden>
+                  {copied ? <PiCheckBold /> : <PiCopyBold />}
+                </span>
+              </span>
+              <span className="sr-only" aria-live="polite">
+                {copied ? 'Seed copied' : ''}
+              </span>
+            </button>
             <div className="dialog-actions">
+              <button ref={keepRef} className="btn secondary" onClick={() => setConfirming(false)}>
+                Keep playing
+              </button>
               <button className="btn danger" onClick={onQuit}>
                 <PiSignOutBold /> Quit game
-              </button>
-              <button className="btn ghost" onClick={() => setConfirming(false)}>
-                Keep playing
               </button>
             </div>
           </>
