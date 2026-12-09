@@ -204,6 +204,24 @@ input:focus-visible {
   align-items: center;
   gap: 12px;
 }
+.wordmark-button {
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transition:
+    background-color 120ms ease-out,
+    transform 90ms ease-out;
+}
+@media (hover: hover) {
+  .wordmark-button:hover {
+    background: rgb(62 49 39 / 0.07);
+  }
+}
+.wordmark-button:active {
+  transform: scale(0.97);
+}
 .wordmark-mark {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -314,6 +332,27 @@ input:focus-visible {
     transform 150ms ease-out,
     outline-color 120ms ease-out;
 }
+/* After the BOOM, the pieces are dealt onto the table one by one. */
+.loose-piece {
+  animation: deal-in 360ms cubic-bezier(0.32, 0.72, 0, 1) calc(var(--deal) * 45ms + 820ms) backwards;
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotate(calc(var(--tilt) * 3)) scale(0.9);
+  }
+}
+/* The engravings and pegs settle onto the frame as the board arrives. */
+.tray.framed .peg,
+.tray.framed .engraved-time,
+.tray.framed .stamped-seed {
+  animation: frame-in 260ms ease-out 260ms backwards;
+}
+@keyframes frame-in {
+  from {
+    opacity: 0;
+  }
+}
 /* Picked: it straightens up, ready to be turned. */
 .loose-piece.selected {
   transform: none;
@@ -370,9 +409,11 @@ input:focus-visible {
 }
 .stamped-seed {
   top: calc(100% - var(--rail) / 2);
-  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
   background: none;
   font-size: 13px;
   font-weight: 800;
@@ -380,11 +421,47 @@ input:focus-visible {
   text-transform: uppercase;
   cursor: copy;
 }
+/* The code sits in a recessed box, a shade darker than the frame, with its copy icon. */
+.seed-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: rgb(90 60 30 / 0.12);
+  box-shadow: inset 0 2px 0 rgb(90 60 30 / 0.1);
+  text-shadow: none;
+  transition: background-color 120ms ease-out;
+}
+.seed-swap {
+  display: grid;
+}
+.seed-swap > span {
+  grid-area: 1 / 1;
+  text-align: center;
+  transition: opacity 120ms ease-out;
+}
+.seed-swap > span:last-child,
+.seed-swap.is-copied > span:first-child {
+  opacity: 0;
+}
+.seed-swap.is-copied > span:last-child {
+  opacity: 1;
+}
+.seed-box svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
 @media (hover: hover) {
-  .stamped-seed:hover {
-    background: rgb(90 60 30 / 0.08);
+  .stamped-seed:hover .seed-box {
+    background: rgb(90 60 30 / 0.18);
   }
 }
+.stamped-seed:active .seed-box {
+  background: rgb(90 60 30 / 0.22);
+}
+
 .peg {
   position: absolute;
   width: var(--peg);
@@ -557,43 +634,67 @@ input:focus-visible {
 
 /* ---------- Feel: the roll lands ---------- */
 
-/* The blocks drop in three waves (boom, boom, BOOM; timing in src/feel/stamp.ts),
-   overshoot into the wood, and settle. */
+/* The blocks are thrown in like iron dice: in three waves (boom, boom, BOOM; timing in
+   src/feel/stamp.ts) each one tumbles in from off the board (--fx, --fy, --fr set per die
+   in Board.tsx), hits its square, hops once and settles. Impact is at 60% of 560ms. */
 .iron.stamping {
   position: relative;
-  animation: stamp-in 300ms ease-out var(--stamp-delay) both;
+  z-index: 2;
+  animation: die-throw 560ms linear var(--stamp-delay) both;
 }
-@keyframes stamp-in {
+@keyframes die-throw {
   0% {
-    transform: translateY(-45%) scale(1.3);
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1.15);
     opacity: 0;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
   }
-  55% {
-    transform: translateY(0) scale(0.92);
+  8% {
     opacity: 1;
   }
-  78% {
-    transform: scale(1.03);
+  60% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  62% {
+    transform: scale(1.06, 0.88);
+  }
+  75% {
+    transform: translateY(-10%) rotate(5deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  86% {
+    transform: scale(1.02, 0.96);
   }
   100% {
     transform: none;
   }
 }
-/* The last wave falls from higher and hits harder. */
+/* The last wave is thrown harder: it spins more and lands heavier. */
 .iron.stamping.heavy {
-  animation-name: stamp-in-heavy;
+  animation-name: die-throw-heavy;
 }
-@keyframes stamp-in-heavy {
+@keyframes die-throw-heavy {
   0% {
-    transform: translateY(-70%) scale(1.45);
+    transform: translate(calc(var(--fx) * 1.2), calc(var(--fy) * 1.2)) rotate(calc(var(--fr) * 1.4)) scale(1.3);
     opacity: 0;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
   }
-  55% {
-    transform: translateY(0) scale(0.86);
+  8% {
     opacity: 1;
   }
-  78% {
-    transform: scale(1.05);
+  60% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  62% {
+    transform: scale(1.1, 0.82);
+  }
+  75% {
+    transform: translateY(-14%) rotate(-6deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  86% {
+    transform: scale(1.03, 0.95);
   }
   100% {
     transform: none;
@@ -609,7 +710,7 @@ input:focus-visible {
   border-radius: 50%;
   background: var(--chip);
   pointer-events: none;
-  animation: dust 460ms ease-out calc(var(--stamp-delay) + 160ms) both;
+  animation: dust 460ms ease-out calc(var(--stamp-delay) + 336ms) both;
 }
 @keyframes dust {
   0% {
@@ -1056,7 +1157,7 @@ input:focus-visible {
   }
   /* The rack: every piece in one row on a wooden ledge, scrolled sideways. */
   .play.is-playing {
-    grid-template-areas: 'board' 'rack' 'controls';
+    grid-template-areas: 'board' 'rack' 'hints' 'controls';
   }
   .area-rack {
     grid-area: rack;
@@ -1194,9 +1295,852 @@ input:focus-visible {
     animation: none;
   }
   /* Blocks still arrive one by one, but fade in instead of dropping. */
-  @keyframes stamp-in {
+  @keyframes die-throw {
     from {
       opacity: 0;
     }
+  }
+  @keyframes die-throw-heavy {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------- Intro: the closed box ---------- */
+
+.area-board {
+  position: relative;
+}
+.box-lid {
+  position: absolute;
+  inset: -6px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  border-radius: 40px;
+  background:
+    repeating-linear-gradient(96deg, rgb(255 255 255 / 0.06) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(93deg, rgb(90 60 30 / 0.07) 0 1px, transparent 1px 37px),
+    var(--wood);
+  box-shadow:
+    0 10px 0 var(--wood-dark),
+    0 24px 40px rgb(60 40 20 / 0.22);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.box-lid:active {
+  cursor: grabbing;
+}
+.box-lid-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 34px;
+  border: 3px solid rgb(90 60 30 / 0.35);
+  border-radius: 20px;
+  color: var(--ink-muted);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.box-lid-name {
+  font-size: clamp(36px, 7vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.box-lid-sub {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.box-lid-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* Before the lid comes off, the box is alone in the middle of the table. */
+.play.is-idle.box-only {
+  grid-template-columns: auto;
+  grid-template-areas: 'board';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loose-piece {
+    animation-name: frame-in;
+  }
+}
+
+/* ---------- Menu ---------- */
+
+/* Small drawn blocks used in steps, the bag and the corner pile. */
+.mini {
+  --cell: 18px;
+  --lip-size: 3px;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+.mini.tile {
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+}
+
+
+@keyframes rattle {
+  from {
+    transform: translate(-3px, 1px) rotate(-3deg);
+  }
+  to {
+    transform: translate(3px, -1px) rotate(3deg);
+  }
+}
+
+.how-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cocoa);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.how-to-play {
+  width: min(460px, 100%);
+}
+.how-to-play .dialog-actions {
+  grid-template-columns: 1fr;
+}
+
+/* ---------- Mini board pictures, and the hand hint on the roll object ---------- */
+
+/* A small picture of the real board. */
+.mini-board {
+  display: grid;
+  grid-template-columns: repeat(6, var(--mc));
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--wood-dark);
+  box-shadow: 0 0 0 6px var(--wood), 0 9px 0 var(--wood-dark);
+  width: fit-content;
+}
+.mb-cell {
+  width: var(--mc, 22px);
+  height: var(--mc, 22px);
+  border-radius: 4px;
+  --lip-size: 3px;
+}
+.mb-cell.well {
+  background: var(--wood-well);
+}
+.mb-cell.iron {
+  background: var(--iron-top);
+  box-shadow: inset 0 -3px 0 var(--iron-lip);
+}
+.mb-cell.tile {
+  animation: mb-pop 220ms ease-out;
+}
+@keyframes mb-pop {
+  from {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--cocoa);
+  color: var(--chip);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mb-cell.tile {
+  background: var(--c);
+  box-shadow: inset 0 -3px 0 var(--c-lip);
+}
+
+/* The hand shows the press-and-hold on the cup until the first press. */
+.hand-hint {
+  position: absolute;
+  right: 6px;
+  bottom: 40px;
+  font-size: 40px;
+  color: var(--cocoa);
+  filter: drop-shadow(0 3px 0 rgb(255 248 236 / 0.9));
+  animation: hand-press 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes hand-press {
+  0%,
+  20% {
+    transform: translate(18px, 14px) rotate(-20deg);
+    opacity: 0;
+  }
+  35% {
+    transform: translate(0, 0) rotate(-20deg);
+    opacity: 1;
+  }
+  45%,
+  80% {
+    transform: translate(-4px, 6px) rotate(-20deg) scale(0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(18px, 14px) rotate(-20deg);
+    opacity: 0;
+  }
+}
+@keyframes hint-jiggle {
+  0%,
+  44% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+  56% {
+    transform: rotate(3deg);
+  }
+  62% {
+    transform: rotate(-2deg);
+  }
+  68%,
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-hint,
+  .mb-cell.tile {
+    animation: none;
+  }
+}
+
+
+/* ---------- The dice cup: hold to shake, let go to throw ---------- */
+
+.dice-cup {
+  position: relative;
+  align-self: center;
+  width: 200px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.cup-label {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cocoa);
+}
+.seven {
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  gap: 3px;
+  justify-content: center;
+}
+@keyframes jostle {
+  from {
+    transform: translateY(0) rotate(-6deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(6deg);
+  }
+}
+
+
+.obj-cup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* A loose pile of dice in the cup's mouth; each sits at its own spot and angle. */
+.cup-blocks {
+  position: relative;
+  z-index: 0;
+  width: 110px;
+  height: 30px;
+  margin-bottom: -8px;
+}
+.cup-blocks .mini {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: rotate(var(--r));
+}
+.cup-rim {
+  position: relative;
+  z-index: 1;
+  width: 132px;
+  height: 18px;
+  border-radius: 9px;
+  background: #6e4a33;
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.25);
+}
+.cup-body {
+  width: 118px;
+  height: 104px;
+  margin-top: -4px;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+  border-radius: 0 0 16px 16px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 12px),
+    #8f5f40;
+  box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.18);
+}
+.dice-cup.hinting .obj-cup {
+  animation: hint-jiggle 2.4s ease-in-out infinite;
+}
+.dice-cup.shaking .obj-cup {
+  animation: rattle 90ms ease-in-out infinite alternate;
+}
+/* Shaken: every die tumbles on its own, with three different bounce paths, its own speed
+   and its own starting point, so the pile never moves as one. */
+.dice-cup.shaking .cup-blocks .mini {
+  animation: tumble-a var(--d) linear infinite;
+  animation-delay: var(--delay);
+}
+.dice-cup.shaking .cup-blocks .mini:nth-child(3n + 2) {
+  animation-name: tumble-b;
+}
+.dice-cup.shaking .cup-blocks .mini:nth-child(3n) {
+  animation-name: tumble-c;
+}
+@keyframes tumble-a {
+  0% {
+    transform: translate(0, 0) rotate(var(--r));
+  }
+  30% {
+    transform: translate(4px, -14px) rotate(calc(var(--r) + 70deg));
+  }
+  60% {
+    transform: translate(-3px, -6px) rotate(calc(var(--r) + 130deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(calc(var(--r) + 180deg));
+  }
+}
+@keyframes tumble-b {
+  0% {
+    transform: translate(0, 0) rotate(var(--r));
+  }
+  25% {
+    transform: translate(-6px, -18px) rotate(calc(var(--r) - 90deg));
+  }
+  55% {
+    transform: translate(5px, -10px) rotate(calc(var(--r) - 150deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(calc(var(--r) - 270deg));
+  }
+}
+@keyframes tumble-c {
+  0% {
+    transform: translate(0, 0) rotate(var(--r));
+  }
+  40% {
+    transform: translate(2px, -22px) rotate(calc(var(--r) + 45deg));
+  }
+  70% {
+    transform: translate(-4px, -4px) rotate(calc(var(--r) - 30deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(calc(var(--r) + 90deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-cup *,
+  .dice-cup .obj-cup {
+    animation: none !important;
+  }
+}
+
+/* ---------- How to play: one sheet, a looping picture per step ---------- */
+
+.how-to-play {
+  width: min(600px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.how-picture {
+  --hc: 30px;
+  height: 230px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--wood-light);
+  overflow: hidden;
+}
+.how-picture .mini-board {
+  transform: scale(1.3);
+}
+.how-words {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.how-words strong {
+  color: var(--ink);
+}
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--wood-light);
+  box-shadow: 0 2px 0 var(--chip-lip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--cocoa);
+}
+.how-tip {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.how-tip svg {
+  color: var(--cocoa);
+}
+.how-to-play .dialog-actions {
+  grid-template-columns: 1fr;
+}
+
+.how-shape {
+  display: grid;
+  gap: 2px;
+  width: fit-content;
+}
+.how-shape .mb-cell {
+  width: var(--hc);
+  height: var(--hc);
+  border-radius: 5px;
+}
+.how-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.how-hand {
+  position: absolute;
+  font-size: 30px;
+  color: var(--cocoa);
+  filter: drop-shadow(0 2px 0 rgb(255 248 236 / 0.9));
+  pointer-events: none;
+}
+
+/* 1 · dice land */
+.mini-board.dice-land .mb-cell.iron {
+  animation: mini-die 420ms cubic-bezier(0.3, 0, 0.6, 1) backwards;
+}
+.mini-board.dice-land .mb-cell.iron:nth-child(3n) {
+  animation-delay: 120ms;
+}
+.mini-board.dice-land .mb-cell.iron:nth-child(3n + 1) {
+  animation-delay: 240ms;
+}
+@keyframes mini-die {
+  from {
+    transform: translate(160%, -220%) rotate(300deg) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* 2 · drag into the slot: the slot sits in the middle; the piece slides in from the right. */
+.drag-scene .slot .mb-cell.tile {
+  background: none;
+  box-shadow: inset 0 0 0 2px rgb(90 60 30 / 0.35);
+  border-radius: 5px;
+}
+.drag-scene .slot,
+.drag-mover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: calc(var(--hc) * -1) 0 0 calc(var(--hc) * -1.5 - 2px);
+}
+.drag-mover {
+  animation: drag-in 2.6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+.drag-mover .how-hand {
+  right: -10px;
+  bottom: -22px;
+}
+@keyframes drag-in {
+  0%,
+  10% {
+    transform: translate(110px, -10px) rotate(6deg);
+    opacity: 0.35;
+  }
+  20% {
+    opacity: 1;
+  }
+  55%,
+  85% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translate(110px, -10px) rotate(6deg);
+    opacity: 0.35;
+  }
+}
+
+/* 3 · tap to turn: the hand taps the piece itself. */
+.turning {
+  animation: turn 2.4s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes turn {
+  0%,
+  35% {
+    transform: none;
+  }
+  50%,
+  85% {
+    transform: rotate(90deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.turn-arrow {
+  position: absolute;
+  left: calc(50% + 44px);
+  top: calc(50% - 62px);
+  font-size: 22px;
+  color: var(--engrave);
+}
+.tapping {
+  left: calc(50% + 4px);
+  top: calc(50% + 2px);
+  animation: tap 2.4s ease-in-out infinite;
+}
+@keyframes tap {
+  0%,
+  20%,
+  45%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translate(-4px, -4px) scale(0.88);
+  }
+}
+
+/* 4 · hold to flip: the hand presses and holds, the ring fills, then the piece mirrors. */
+.flipping {
+  animation: flip 3.2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes flip {
+  0%,
+  48% {
+    transform: none;
+  }
+  56%,
+  88% {
+    transform: scaleX(-1);
+  }
+  96%,
+  100% {
+    transform: none;
+  }
+}
+.mirror-line {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 50%;
+  border-left: 2px dashed rgb(90 60 30 / 0.35);
+}
+.holding-hand {
+  left: calc(50% + 2px);
+  top: calc(50% - 2px);
+  animation: hold-press 3.2s ease-in-out infinite;
+}
+@keyframes hold-press {
+  0%,
+  6% {
+    transform: translate(26px, 22px);
+    opacity: 0;
+  }
+  14% {
+    transform: none;
+    opacity: 1;
+  }
+  18%,
+  48% {
+    transform: translate(-3px, -3px) scale(0.88);
+    opacity: 1;
+  }
+  56%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: translate(26px, 22px);
+    opacity: 0;
+  }
+}
+.hold-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.hold-ring circle {
+  fill: none;
+  stroke-width: 5;
+}
+.hold-ring .ring-bg {
+  stroke: rgb(255 248 236 / 0.9);
+  animation: ring-show 3.2s linear infinite;
+}
+.hold-ring .ring-fg {
+  stroke: var(--cocoa);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation:
+    ring-progress 3.2s linear infinite,
+    ring-show 3.2s linear infinite;
+}
+@keyframes ring-show {
+  0%,
+  17% {
+    opacity: 0;
+  }
+  19%,
+  49% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ring-progress {
+  0%,
+  18% {
+    stroke-dashoffset: 100;
+  }
+  48%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holding-hand,
+  .hold-ring circle {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .how-picture {
+    height: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drag-mover,
+  .turning,
+  .tapping,
+  .flipping,
+  .mini-board.dice-land .mb-cell.iron {
+    animation: none;
+  }
+}
+
+/* Thrown dice start off the board; don't let them widen the page while they fly. */
+.app {
+  overflow-x: clip;
+}
+
+/* Shown instead of a blank page if something crashes. */
+.crash {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+/* Long press to flip: a ring fills around the finger. It waits a moment before showing,
+   so ordinary taps never flash it. */
+.press-ring {
+  position: fixed;
+  z-index: 30;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  animation: press-show 1ms linear 150ms backwards;
+}
+@keyframes press-show {
+  from {
+    opacity: 0;
+  }
+}
+.press-track,
+.press-fill {
+  fill: none;
+  stroke-width: 5;
+}
+.press-track {
+  stroke: rgb(255 248 236 / 0.85);
+}
+.press-fill {
+  stroke: var(--cocoa);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: press-fill calc(var(--press-ms) - 150ms) linear 150ms both;
+}
+@keyframes press-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Booklet: one page per step. */
+.how-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: page-turn 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+.how-page .how-words {
+  margin: 0;
+  min-height: 72px;
+  font-size: 16px;
+}
+.how-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.how-dots {
+  display: flex;
+  gap: 4px;
+}
+.how-dots button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.how-dots button::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--chip-lip);
+  transition:
+    width 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.how-dots button.on::before {
+  width: 20px;
+  border-radius: 5px;
+  background: var(--cocoa);
+}
+.how-buttons {
+  display: flex;
+  gap: 8px;
+}
+.how-skip {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pause-how {
+  align-self: center;
+}
+/* On touch layouts, a short reminder of the two gestures above Rotate / Flip. */
+.touch-hints {
+  display: none;
+  grid-area: controls;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-page {
+    animation: none;
+  }
+}
+@media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .touch-hints {
+    display: block;
+    grid-area: hints;
   }
 }

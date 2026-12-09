@@ -34,6 +34,20 @@ interface Props {
   frame?: ReactNode
 }
 
+/**
+ * Where each die is thrown from, relative to its square (in % of a cell): mostly from the
+ * upper right, where the roll happens, with a different spin each so they don't move as one.
+ */
+const THROWS = [
+  { x: '320%', y: '-260%', r: '-420deg' },
+  { x: '420%', y: '-120%', r: '380deg' },
+  { x: '260%', y: '-340%', r: '520deg' },
+  { x: '380%', y: '-60%', r: '-360deg' },
+  { x: '480%', y: '-220%', r: '460deg' },
+  { x: '300%', y: '-300%', r: '-540deg' },
+  { x: '440%', y: '-160%', r: '400deg' },
+]
+
 /** Where each puff of dust drifts when a block lands. */
 const DUST = [
   { x: '-60%', y: '10%' },
@@ -89,7 +103,14 @@ export function Board({
               <div
                 key={i}
                 className={`cell iron ${stamping ? 'stamping' : ''} ${stamping && wave === LAST_WAVE ? 'heavy' : ''} ${ghost && 'clash'}`}
-                style={{ '--stamp-delay': `${delay}ms` } as CSSProperties}
+                style={
+                  {
+                    '--stamp-delay': `${delay}ms`,
+                    '--fx': THROWS[order.indexOf(i) % THROWS.length].x,
+                    '--fy': THROWS[order.indexOf(i) % THROWS.length].y,
+                    '--fr': THROWS[order.indexOf(i) % THROWS.length].r,
+                  } as CSSProperties
+                }
                 role="gridcell"
                 aria-label="Blocked"
               >
