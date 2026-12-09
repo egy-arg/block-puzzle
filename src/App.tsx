@@ -14,6 +14,8 @@ import {
   PiArrowClockwiseBold,
   PiArrowUUpLeftBold,
   PiArrowUUpRightBold,
+  PiCheckBold,
+  PiCopyBold,
   PiFlipHorizontalBold,
   PiLightbulbFill,
   PiPauseFill,
@@ -22,6 +24,8 @@ import {
   PiTrophyBold,
 } from 'react-icons/pi'
 import { Board, type Landing } from './components/Board'
+import { BoxLid } from './intro/BoxLid'
+import { HowToPlay, hasSeenHowToPlay } from './components/HowToPlay'
 import { PieceShape } from './components/PieceShape'
 import { PauseOverlay } from './components/PauseOverlay'
 import { HOLD_MS, RollPanel } from './components/RollPanel'
@@ -41,6 +45,8 @@ import { formatClock, formatTime, readBest, readSoundOn, writeBest, writeSoundOn
 /** How far above a finger a dragged piece floats, in px, so it isn't hidden under the thumb. */
 const TOUCH_LIFT = 72
 const DRAG_THRESHOLD = 6
+/** Press and hold a piece this long, without moving it, to flip it. */
+const LONG_PRESS_MS = 600
 
 interface Drag {
   id: PieceId
@@ -52,6 +58,8 @@ interface Drag {
   touch: boolean
   moved: boolean
   fromBoard: boolean
+  /** A long press already flipped this piece, so letting go isn't a tap. */
+  flipped?: boolean
 }
 
 interface Geometry {
@@ -119,6 +127,9 @@ export default function App() {
   const [landing, setLanding] = useState<Landing | null>(null)
   const [bumpKey, setBumpKey] = useState(0)
   const [soundOn, setSoundOn] = useState(readSoundOn)
+  /** The intro starts with a closed box; the menu appears once its lid is off. */
+  const [lidOpen, setLidOpen] = useState(false)
+  const [howTo, setHowTo] = useState(false)
   const prevPieces = useRef(state.pieces)
   const gridRef = useRef<HTMLDivElement>(null)
   const holdStart = useRef(0)
@@ -155,6 +166,7 @@ export default function App() {
     const seed = parseSeed(new URLSearchParams(location.search).get('seed'))
     if (seed) start(seed)
   }, [start])
+
 
   // Timer
   useEffect(() => {
@@ -238,6 +250,9 @@ export default function App() {
     dispatch({ type: 'transform', id, kind })
   }, [])
 
+  const longPress = useRef<number | undefined>(undefined)
+  const clearLongPress = () => window.clearTimeout(longPress.current)
+
   // Pointer dragging, shared by mouse, pen and touch.
   useEffect(() => {
     if (!drag) return
@@ -246,6 +261,7 @@ export default function App() {
       if (!d || e.pointerId !== d.pointerId) return
       const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD
       if (moved && !d.moved) {
+        clearLongPress()
         play('pick')
         dispatch({ type: 'grab', id: d.id })
       }
@@ -255,7 +271,10 @@ export default function App() {
       const d = dragRef.current
       if (!d || e.pointerId !== d.pointerId) return
       const s = stateRef.current
-      if (!d.moved) {
+      clearLongPress()
+      if (d.flipped) {
+        // The long press already flipped it; letting go does nothing more.
+      } else if (!d.moved) {
         // A tap selects; a second tap on the selected piece turns it.
         if (s.selected === d.id) {
           play('turn')
@@ -278,6 +297,7 @@ export default function App() {
       setDrag(null)
     }
     const cancel = () => {
+      clearLongPress()
       setDrag(null)
       dispatch({ type: 'cancelDrag' })
     }
@@ -346,6 +366,16 @@ export default function App() {
   const beginDrag = (id: PieceId, fromBoard: boolean) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (state.phase !== 'playing' || e.button > 0) return
     e.preventDefault()
+    // Held still long enough: the ring closes and the piece flips.
+    clearLongPress()
+    longPress.current = window.setTimeout(() => {
+      const d = dragRef.current
+      if (!d || d.moved || d.id !== id) return
+      play('turn')
+      haptic('thud')
+      dispatch({ type: 'transform', id, kind: 'flip' })
+      setDrag({ ...d, flipped: true })
+    }, LONG_PRESS_MS)
     setDrag({
       id,
       pointerId: e.pointerId,
@@ -397,13 +427,25 @@ export default function App() {
   }, [isDragging])
 
   const elapsed = elapsedMs(state, now)
+  const lidClosed = state.phase === 'idle' && !lidOpen
   const paused = state.phase === 'paused'
   const playing = state.phase !== 'idle'
 
   return (
     <div className="app">
       <header className="topbar">
-        <Wordmark />
+        <Wordmark
+          onClick={
+            state.phase === 'playing'
+              ? () => {
+                  setDrag(null)
+                  dispatch({ type: 'cancelDrag' })
+                  dispatch({ type: 'pause', now: performance.now() })
+                }
+              : undefined
+          }
+          label="Pause game"
+        />
         <div className="topbar-end">
           <div className="best">
             <PiTrophyBold />
@@ -429,8 +471,23 @@ export default function App() {
         </div>
       </header>
 
-      <main className={`play ${playing ? 'is-playing' : 'is-idle'}`}>
-        <div className={`area-board ${paused ? 'covered' : ''}`} aria-hidden={paused}>
+      <main className={`play ${playing ? 'is-playing' : 'is-idle'} ${lidClosed ? 'box-only' : ''}`}>
+        <motion.div
+          /* The board glides between its places: centre (closed box), beside the menu, in the game. */
+          layout="position"
+          transition={{ type: 'spring', visualDuration: 0.55, bounce: 0.1 }}
+          className={`area-board ${paused ? 'covered' : ''}`}
+          aria-hidden={paused}
+        >
+          {lidClosed && (
+            <BoxLid
+              onOpen={() => {
+                setLidOpen(true)
+                // First visit: a short how-to before the first roll.
+                if (!hasSeenHowToPlay()) setTimeout(() => setHowTo(true), 650)
+              }}
+            />
+          )}
           <Board
             blocks={blocks}
             occupied={occupied}
@@ -453,8 +510,21 @@ export default function App() {
                   <span className="engraved-time" aria-label="Time">
                     {formatClock(elapsed)}
                   </span>
-                  <button className="stamped-seed" onClick={copySeed} title="Copy the seed">
-                    {copied ? 'Seed copied' : `Seed ${state.setup.seed}`}
+                  <button
+                    className="stamped-seed"
+                    onClick={copySeed}
+                    aria-label={`Copy seed ${state.setup.seed}`}
+                    title="Copy the seed"
+                  >
+                    <span className="seed-word">Seed</span>
+                    <span className="seed-box">
+                      {/* Both stay in the box so it keeps the code's width while "Copied" shows. */}
+                      <span className={`seed-swap ${copied ? 'is-copied' : ''}`}>
+                        <span>{state.setup.seed}</span>
+                        <span aria-hidden={!copied}>Copied</span>
+                      </span>
+                      {copied ? <PiCheckBold /> : <PiCopyBold />}
+                    </span>
                   </button>
                   <button
                     className="peg peg-tl"
@@ -496,19 +566,31 @@ export default function App() {
               ) : undefined
             }
           />
-        </div>
+        </motion.div>
 
-        {!playing ? (
-          <aside className="area-side">
+        {/* Rolling: the menu steps out of the way while the board glides into place. */}
+        <AnimatePresence mode="popLayout">
+          {!playing && !lidClosed && (
+          <motion.aside
+            key="menu"
+            exit={{ opacity: 0, x: -20, transition: { duration: 0.16, ease: 'easeIn' } }}
+            className="area-side"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1], delay: 0.35 }}
+          >
             <RollPanel
               holding={holding}
               tooShort={tooShort}
               onHoldStart={onHoldStart}
               onHoldEnd={onHoldEnd}
               onPlaySeed={start}
+              onHowToPlay={() => setHowTo(true)}
             />
-          </aside>
-        ) : (
+          </motion.aside>
+          )}
+        </AnimatePresence>
+        {playing && (
           <>
             {/* The pieces lie loose on the table around the board. Each keeps its spot, so nothing jumps as you place pieces. */}
             <div className="area-rack">
@@ -524,6 +606,7 @@ export default function App() {
                         {
                           '--tilt': `${TILTS[(side * 5 + n) % TILTS.length]}deg`,
                           '--span': SPAN[id],
+                          '--deal': side * 5 + n,
                         } as CSSProperties
                       }
                     >
@@ -539,7 +622,8 @@ export default function App() {
               </section>
             ))}
             </div>
-            <p className="key-hints desktop-only">Drag to place · Tap or R to turn · F flip · Ctrl+Z undo · P pause</p>
+            <p className="key-hints desktop-only">Drag to place · Tap or R to turn · Hold or F to flip · Ctrl+Z undo · P pause</p>
+            <p className="touch-hints">Tap a piece to turn it · Hold to flip</p>
             <div className="area-controls piece-controls">
               <button className="btn primary" onClick={() => transform('rotate')} disabled={!state.selected}>
                 <PiArrowClockwiseBold /> Rotate
@@ -551,6 +635,19 @@ export default function App() {
           </>
         )}
       </main>
+
+      {/* The long-press ring: it fills around the finger, and the piece flips when it closes. */}
+      {drag && !drag.moved && !drag.flipped && (
+        <svg
+          className="press-ring"
+          style={{ left: drag.startX, top: drag.startY, ['--press-ms' as string]: `${LONG_PRESS_MS}ms` }}
+          viewBox="0 0 56 56"
+          aria-hidden
+        >
+          <circle cx="28" cy="28" r="24" className="press-track" />
+          <circle cx="28" cy="28" r="24" className="press-fill" pathLength={100} />
+        </svg>
+      )}
 
       {dragging && geo && target && (
         <motion.div
@@ -572,11 +669,17 @@ export default function App() {
       )}
 
       <AnimatePresence>
-        {paused && state.setup && (
+        {howTo && <HowToPlay onClose={() => setHowTo(false)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {/* The pause menu steps aside while How to play is open, and comes back when it closes. */}
+        {paused && state.setup && !howTo && (
           <PauseOverlay
             ms={elapsed}
             seed={state.setup.seed}
             onResume={() => dispatch({ type: 'resume', now: performance.now() })}
+            onHowToPlay={() => setHowTo(true)}
             onQuit={() => {
               dispatch({ type: 'reset' })
               history.replaceState(null, '', location.pathname)

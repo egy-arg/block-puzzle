@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PiCheckBold, PiCopyBold, PiPlayBold, PiSignOutBold } from 'react-icons/pi'
+import { PiCheckBold, PiCopyBold, PiPlayBold, PiQuestionBold, PiSignOutBold } from 'react-icons/pi'
 import { formatTime } from '../time'
 import { useCopy } from '../useCopy'
 
@@ -9,9 +9,10 @@ interface Props {
   seed: string
   onResume: () => void
   onQuit: () => void
+  onHowToPlay: () => void
 }
 
-export function PauseOverlay({ ms, seed, onResume, onQuit }: Props) {
+export function PauseOverlay({ ms, seed, onResume, onQuit, onHowToPlay }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [copied, copy] = useCopy()
   const resumeRef = useRef<HTMLButtonElement>(null)
@@ -77,6 +78,9 @@ export function PauseOverlay({ ms, seed, onResume, onQuit }: Props) {
                 <PiSignOutBold /> Quit game
               </button>
             </div>
+            <button className="how-link pause-how" onClick={onHowToPlay}>
+              <PiQuestionBold /> How to play
+            </button>
           </>
         )}
       </motion.div>

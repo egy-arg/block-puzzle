@@ -11,8 +11,8 @@ const WAVES = [2, 2, 3]
 const WAVE_START = [60, 300, 600]
 /** Spacing between blocks inside one wave. */
 const WITHIN_WAVE = 22
-/** How long into the fall a block hits the board (55% of the 300ms stamp animation). */
-const IMPACT = 165
+/** How long into the throw a die hits the board (60% of the 560ms throw animation). */
+const IMPACT = 336
 
 /** Which wave a block is in and when it starts falling. */
 export function stampTiming(order: number): { wave: number; delay: number } {
