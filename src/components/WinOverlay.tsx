@@ -1,6 +1,8 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { PiCheckBold, PiCopyBold } from 'react-icons/pi'
+import { haptic } from '../feel/haptics'
+import { play } from '../feel/sound'
 import { formatTime } from '../time'
 import { Board } from './Board'
 import { Wordmark } from './Wordmark'
@@ -26,6 +28,8 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
     } catch {
       return
     }
+    play('copy')
+    haptic('tick')
     setCopied(true)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setCopied(false), 1600)

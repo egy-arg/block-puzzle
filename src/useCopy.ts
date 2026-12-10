@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { haptic } from './feel/haptics'
+import { play } from './feel/sound'
 
 /** Copies text to the clipboard and reports `copied` for a moment afterwards. */
 export function useCopy(ms = 1600): [boolean, (text: string) => Promise<void>] {
@@ -13,6 +15,8 @@ export function useCopy(ms = 1600): [boolean, (text: string) => Promise<void>] {
       } catch {
         return
       }
+      play('copy')
+      haptic('tick')
       setCopied(true)
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setCopied(false), ms)
