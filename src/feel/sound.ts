@@ -5,7 +5,7 @@
  * percent so repeats don't sound robotic.
  */
 
-export type Sound = 'pick' | 'turn' | 'lock' | 'miss' | 'bump' | 'stamp' | 'boom' | 'rattle' | 'win'
+export type Sound = 'pick' | 'turn' | 'lock' | 'miss' | 'bump' | 'stamp' | 'boom' | 'rattle' | 'win' | 'copy'
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -122,6 +122,13 @@ export function play(sound: Sound, delay = 0) {
     case 'rattle':
       body(c, t, vary(700, 0.3), 0.025, 0.12)
       grain(c, t, vary(2400, 0.3), 2, 0.02, 0.12)
+      break
+    case 'copy':
+      // A rubber stamp: a soft press, then a light lift off the paper.
+      body(c, t, vary(620), 0.05, 0.22)
+      grain(c, t, vary(1500), 1, 0.04, 0.16, 'lowpass')
+      body(c, t + 0.07, vary(1500), 0.025, 0.1)
+      grain(c, t + 0.07, vary(3800), 3, 0.015, 0.08)
       break
     case 'win':
       ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bar(c, t + i * 0.09, f))

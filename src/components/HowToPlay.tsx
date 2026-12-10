@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { PiArrowClockwiseBold, PiArrowUUpLeftBold, PiHandPointingFill, PiLightbulbFill } from 'react-icons/pi'
+import { PiArrowClockwiseBold, PiArrowRightBold, PiArrowUUpLeftBold, PiCheckBold, PiCopyBold, PiHandPointingFill, PiLightbulbFill } from 'react-icons/pi'
 import { hueStyle, type Hue } from '../game/pieces'
 import { EXAMPLE_PIECES, MiniBoard } from './MiniBoard'
 
@@ -100,6 +100,28 @@ function FillPicture() {
   return <MiniBoard pieces={Math.min(f, EXAMPLE_PIECES)} size={132} />
 }
 
+/** 6 · The seed is copied, and the same seed always lays out the same board. */
+function SeedPicture() {
+  return (
+    <span className="how-scene seed-scene">
+      <span className="how-seed">
+        <span className="how-seed-word">Seed</span>
+        <span className="how-seed-box">
+          <span className="how-seed-code">K7QM-3PZD</span>
+          <span className="how-seed-copied">Copied</span>
+          <span className="how-seed-icon">
+            <PiCopyBold className="icon-copy" />
+            <PiCheckBold className="icon-done" />
+          </span>
+        </span>
+        <Hand className="seed-hand" />
+      </span>
+      <PiArrowRightBold className="seed-arrow" />
+      <MiniBoard pieces={0} size={96} className="seed-board" />
+    </span>
+  )
+}
+
 const STEPS: { picture: ReactNode; title: string; text: ReactNode }[] = [
   {
     picture: <RollPicture />,
@@ -133,6 +155,11 @@ const STEPS: { picture: ReactNode; title: string; text: ReactNode }[] = [
     picture: <FillPicture />,
     title: 'Fill every square.',
     text: 'All nine pieces fit exactly. The clock stops when the last one goes in.',
+  },
+  {
+    picture: <SeedPicture />,
+    title: 'Share the board.',
+    text: 'Every board has a seed. Tap it to copy, and anyone who plays that seed gets the same board, so you can race a friend.',
   },
 ]
 

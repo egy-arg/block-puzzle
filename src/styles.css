@@ -979,7 +979,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgb(238 233 225 / 0.82);
+  background: rgb(44 33 23 / 0.5);
   backdrop-filter: blur(6px);
   overflow-y: auto;
 }
@@ -2143,4 +2143,148 @@ kbd {
     display: block;
     grid-area: hints;
   }
+}
+
+/* 6 · share the board: tap the seed, it copies, and the same board appears. */
+.seed-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.how-seed {
+  position: relative;
+  display: flex;
+}
+/* The label floats above, so the arrow lines up with the box itself. */
+.how-seed .how-seed-word {
+  position: absolute;
+  bottom: 100%;
+  left: 2px;
+  margin-bottom: 6px;
+}
+.how-seed-word {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--engrave);
+}
+.how-seed-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--wood-dark);
+  box-shadow: inset 0 2px 0 rgb(90 60 30 / 0.25);
+  color: var(--cocoa);
+  font-weight: 800;
+  font-size: 17px;
+  font-feature-settings: var(--mono-features);
+  animation: seed-press 4s ease-in-out infinite;
+}
+.how-seed-code,
+.how-seed-copied {
+  animation: seed-code 4s linear infinite;
+}
+.how-seed-copied {
+  position: absolute;
+  left: 12px;
+  animation-name: seed-copied;
+}
+.how-seed-icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+.how-seed-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+}
+.how-seed-icon .icon-copy {
+  animation: seed-code 4s linear infinite;
+}
+.how-seed-icon .icon-done {
+  animation: seed-copied 4s linear infinite;
+}
+@keyframes seed-press {
+  0%, 22%, 30%, 100% { transform: none; }
+  25% { transform: scale(0.95); }
+}
+@keyframes seed-code {
+  0%, 24% { opacity: 1; }
+  26%, 56% { opacity: 0; }
+  60%, 100% { opacity: 1; }
+}
+@keyframes seed-copied {
+  0%, 24% { opacity: 0; }
+  26%, 56% { opacity: 1; }
+  60%, 100% { opacity: 0; }
+}
+.seed-hand {
+  right: -6px;
+  bottom: -26px;
+  animation: seed-tap 4s ease-in-out infinite;
+}
+@keyframes seed-tap {
+  0%, 8% { transform: translate(24px, 20px); opacity: 0; }
+  18% { transform: none; opacity: 1; }
+  25% { transform: translate(-3px, -3px) scale(0.88); opacity: 1; }
+  32%, 40% { transform: none; opacity: 1; }
+  50%, 100% { transform: translate(24px, 20px); opacity: 0; }
+}
+.seed-arrow {
+  font-size: 22px;
+  color: var(--engrave);
+}
+.seed-board {
+  animation: seed-board 4s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes seed-board {
+  0%, 36% { opacity: 0; transform: scale(0.85); }
+  46%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(0.85); }
+}
+@media (max-width: 640px) {
+  .seed-scene { gap: 8px; }
+  .how-seed-box { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seed-scene *, .how-seed-box { animation: none !important; }
+  .how-seed-copied, .how-seed-icon .icon-done, .seed-hand { opacity: 0; }
+}
+
+/* Pause and quit dialogs: secondary buttons and the seed need their own surface,
+   or they melt into the cream dialog. */
+.dialog .btn.secondary {
+  --face: var(--wood-light);
+  --edge: var(--wood-dark);
+}
+/* The seed is a recessed slot, not a raised button: pressed into the dialog, no lip. */
+.dialog .dialog-seed {
+  margin-bottom: 0;
+  background: rgb(201 165 119 / 0.28);
+  box-shadow: inset 0 2px 0 rgb(90 60 30 / 0.18), inset 0 0 0 1px rgb(90 60 30 / 0.12);
+  border-radius: 12px;
+}
+.dialog .lede {
+  color: var(--ink);
+}
+.dialog .dialog-seed {
+  transition: background-color 120ms ease-out;
+}
+@media (hover: hover) {
+  .dialog .dialog-seed:hover {
+    background: rgb(201 165 119 / 0.36);
+  }
+}
+/* Pressing darkens the slot instead of pushing it down like a button. */
+.dialog .dialog-seed:active {
+  transform: none;
+  background: rgb(201 165 119 / 0.5);
+  box-shadow: inset 0 2px 0 rgb(90 60 30 / 0.24), inset 0 0 0 1px rgb(90 60 30 / 0.16);
 }
