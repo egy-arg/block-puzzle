@@ -1212,14 +1212,20 @@ input:focus-visible {
 @media (max-width: 640px) {
   :root {
     --page-x: 16px;
-    /* No row/column labels here: 6 cells + about 66px of frame and gaps across. */
-    --cell: clamp(38px, min(calc((100vw - 2 * var(--page-x) - 70px) / 6), calc((100dvh - 500px) / 6)), 64px);
+    /* No row/column labels here: 6 cells + about 66px of frame and gaps across. The board keeps
+       about 44px of table either side, so it sits on the page instead of filling it. */
+    --cell: clamp(36px, min(calc((100vw - 2 * 44px - 70px) / 6), calc((100dvh - 520px) / 6)), 56px);
     --gap: 6px;
     --tile: 30px;
     --stack-w: 100%;
   }
   .topbar {
     height: 56px;
+  }
+  /* The menu under the board lines up with the board's edges instead of the screen's. */
+  .play.is-idle .area-side {
+    width: min(100%, calc(6 * var(--cell) + 70px));
+    justify-self: center;
   }
   .wordmark-text {
     font-size: 19px;
@@ -2287,4 +2293,426 @@ kbd {
   transform: none;
   background: rgb(201 165 119 / 0.5);
   box-shadow: inset 0 2px 0 rgb(90 60 30 / 0.24), inset 0 0 0 1px rgb(90 60 30 / 0.16);
+}
+
+/* ---------- Game over: packing the box away ---------- */
+.go-head {
+  text-align: center;
+}
+.go-head .lede {
+  color: var(--ink);
+}
+.go-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* The lid comes down over the board once the pieces are out. */
+.go-box {
+  position: relative;
+  align-self: center;
+}
+.pack-lid {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ---------- Finish: the face of the closed box, with the record stuck on like a label ---------- */
+.success.on-lid {
+  align-items: center;
+  padding: 32px 24px calc(32px + env(safe-area-inset-bottom));
+}
+/* The lid: the intro's wood and grain, with a routed groove just inside its edge. */
+.lid-face {
+  position: relative;
+  width: min(880px, 100%);
+  margin: auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'heading paper'
+    'actions paper';
+  align-items: end;
+  column-gap: 48px;
+  row-gap: 40px;
+  padding: 76px 64px 80px;
+  border-radius: 40px;
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgb(255 255 255 / 0.16), transparent 60%),
+    repeating-linear-gradient(96deg, rgb(255 255 255 / 0.06) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(93deg, rgb(90 60 30 / 0.07) 0 1px, transparent 1px 37px),
+    var(--wood);
+  box-shadow:
+    0 10px 0 var(--wood-dark),
+    0 28px 48px -8px rgb(60 40 20 / 0.28);
+}
+.lid-face::before {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 1px rgb(90 60 30 / 0.22),
+    0 1px 0 rgb(255 255 255 / 0.35);
+  pointer-events: none;
+}
+/* The name, pressed into the wood: dark above, light below. */
+.lid-heading {
+  grid-area: heading;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lid-title {
+  font-size: clamp(52px, 8vw, 84px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.85;
+  color: rgb(110 76 40 / 0.5);
+  text-shadow:
+    0 -1px 0 rgb(60 40 20 / 0.28),
+    0 2px 0 rgb(255 255 255 / 0.45);
+}
+.lid-sub {
+  padding-left: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(90 60 30 / 0.5);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* The paper label */
+.win-paper {
+  grid-area: paper;
+  /* Sits beside the name, a little above centre, not down on the lid's bottom edge. */
+  align-self: center;
+  position: relative;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 20px;
+  border-radius: 3px;
+  background:
+    radial-gradient(120% 80% at 20% 0%, #fffefb, #faf4e7 75%),
+    #fffdf8;
+  color: var(--ink);
+  box-shadow:
+    0 1px 1px rgb(60 40 20 / 0.14),
+    0 6px 8px -4px rgb(60 40 20 / 0.22),
+    0 24px 32px -12px rgb(60 40 20 / 0.34);
+}
+/* A strip of tape holding the label to the lid. */
+.paper-tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 88px;
+  height: 24px;
+  margin-left: -44px;
+  background: rgb(250 240 215 / 0.72);
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.12);
+  transform: rotate(-3deg);
+  backdrop-filter: blur(1px);
+}
+.paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.paper-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* A hint or a new best: an ink stamp, well away from the seal. */
+.paper-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+}
+.paper-stamp svg {
+  width: 15px;
+  height: 15px;
+}
+.paper-stamp.hint {
+  color: #9a6b00;
+  background: rgb(246 193 66 / 0.28);
+}
+.paper-stamp.best {
+  color: var(--cocoa);
+}
+
+/* The board, printed: faint dots for open squares, inked blocks for the dice. */
+.paper-board {
+  --c: 34px;
+  --g: 6px;
+  display: grid;
+  grid-template-columns: 14px auto;
+  grid-template-rows: 14px auto;
+  gap: 6px;
+  align-self: center;
+  margin-left: -10px;
+}
+.paper-cols {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(6, var(--c));
+  gap: var(--g);
+}
+.paper-rows {
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(6, var(--c));
+  gap: var(--g);
+}
+.paper-cols span,
+.paper-rows span {
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: rgb(44 33 23 / 0.36);
+  font-feature-settings: var(--mono-features);
+}
+.paper-grid {
+  grid-row: 2;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(6, var(--c));
+  grid-auto-rows: var(--c);
+  gap: var(--g);
+}
+.paper-grid i {
+  border-radius: 4px;
+  background: radial-gradient(circle, rgb(44 33 23 / 0.2) 0 2px, transparent 2.5px);
+  box-shadow: inset 0 0 0 1px rgb(44 33 23 / 0.06);
+}
+.paper-grid i.ink {
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.08), transparent 45%),
+    radial-gradient(circle at 75% 80%, rgb(0 0 0 / 0.25), transparent 55%),
+    #2a211b;
+  border-radius: var(--rad);
+  box-shadow: none;
+  transform: rotate(var(--r)) translateX(var(--x));
+  mix-blend-mode: multiply;
+  opacity: 0.94;
+}
+
+/* The seed keeps the left of the foot; the right is left clear for the seal. */
+.paper-foot {
+  display: flex;
+  padding-top: 14px;
+  padding-right: 76px;
+  border-top: 1.5px dashed rgb(44 33 23 / 0.2);
+}
+.paper-seed {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  cursor: copy;
+  transition: background-color 120ms ease-out;
+}
+@media (hover: hover) {
+  .paper-seed:hover {
+    background: rgb(44 33 23 / 0.06);
+  }
+}
+.paper-seed:active {
+  background: rgb(44 33 23 / 0.1);
+}
+.paper-no {
+  min-width: 3.8em;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-align: left;
+}
+.paper-code {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-feature-settings: var(--mono-features);
+}
+.paper-seed svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+}
+
+/* The time on a sticky note, slapped onto the label's corner and past its edge, clear of the seed. */
+.time-note {
+  position: absolute;
+  right: -40px;
+  bottom: -34px;
+  width: 112px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 12px 12px;
+  background: linear-gradient(180deg, #ffe37a 0 14px, #fff09e 14px);
+  color: #3a2c12;
+  box-shadow:
+    0 1px 1px rgb(60 40 20 / 0.18),
+    0 10px 14px -6px rgb(60 40 20 / 0.35);
+  /* the bottom corner lifts off the paper a little */
+  border-bottom-right-radius: 14px 6px;
+}
+.time-note-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(58 44 18 / 0.55);
+}
+.time-note-value {
+  font-size: 24px;
+  font-weight: 800;
+  font-feature-settings: var(--mono-features);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons in the lid's lower left, made like the frame's pegs. */
+.lid-actions {
+  grid-area: actions;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(240px, 100%);
+  padding-bottom: 4px;
+}
+.lid-btn {
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+.lid-btn.primary {
+  background: var(--cocoa);
+  color: var(--chip);
+  box-shadow: 0 5px 0 var(--cocoa-lip);
+}
+.lid-btn.secondary {
+  background: var(--chip);
+  color: var(--cocoa);
+  box-shadow: 0 5px 0 var(--chip-lip);
+}
+.lid-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 transparent;
+}
+
+/* Narrow: one column, label in the middle, buttons side by side under it. */
+@media (max-width: 720px) {
+  .success.on-lid {
+    padding: 32px 28px calc(32px + env(safe-area-inset-bottom));
+  }
+  .lid-face {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'heading' 'paper' 'actions';
+    justify-items: center;
+    row-gap: 36px;
+    padding: 36px 24px 32px;
+    border-radius: 30px;
+  }
+  .lid-face::before {
+    inset: 10px;
+    border-radius: 22px;
+  }
+  .lid-heading {
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+  .lid-sub {
+    padding-left: 0;
+    font-size: 11px;
+  }
+  .win-paper {
+    width: min(320px, 100%);
+    padding: 20px 18px 18px;
+  }
+  .paper-board {
+    --c: min(34px, calc((100vw - 24px - 48px - 36px - 20px - 30px) / 6.9));
+    --g: 5px;
+  }
+  .time-note {
+    right: -14px;
+    bottom: -40px;
+    width: 96px;
+    min-height: 86px;
+    padding: 14px 10px 10px;
+  }
+  .time-note-value {
+    font-size: 20px;
+  }
+  .paper-foot {
+    padding-right: 76px;
+  }
+  .lid-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(320px, 100%);
+    margin-top: 20px;
+  }
+}
+.paper-code {
+  white-space: nowrap;
+}
+.paper-code > span {
+  text-align: left;
+}
+.paper-no {
+  min-width: 0;
+}
+.paper-seed:focus:not(:focus-visible) {
+  outline: none;
+}
+/* Phones and tablets: the closed box sits smaller, in the middle of the screen. Opening it,
+   the board glides up into the game layout and grows back to full size. */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .play.is-idle.box-only {
+    align-content: center;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .area-board {
+    transition: scale 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .play.box-only .area-board {
+    scale: 0.8;
+  }
 }

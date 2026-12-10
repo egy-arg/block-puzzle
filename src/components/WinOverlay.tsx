@@ -1,11 +1,12 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
-import { PiCheckBold, PiCopyBold } from 'react-icons/pi'
+import { useEffect, type CSSProperties } from 'react'
+import { PiCheckBold, PiCopyBold, PiLightbulbFill, PiTrophyFill } from 'react-icons/pi'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
+import { SIZE } from '../game/pieces'
 import { formatTime } from '../time'
-import { Board } from './Board'
-import { Wordmark } from './Wordmark'
+import { useCopy } from '../useCopy'
+import { GAME_NAME } from './Wordmark'
 
 interface Props {
   seed: string
@@ -17,29 +18,41 @@ interface Props {
   onMainScreen: () => void
 }
 
+/** When the paper lands, and when the time note is slapped on, in seconds after the screen appears. */
+const PAPER_IN = 0.2
+const SEAL_HITS = PAPER_IN + 0.62
+const ROWS = 'ABCDEF'
+
+/** Each inked block sits a little off true, like a die pressed by hand. Fixed per square. */
+const inkStyle = (i: number): CSSProperties => {
+  const n = (i * 7919) % 97
+  return {
+    '--r': `${(n % 9) - 4}deg`,
+    '--x': `${(n % 5) - 2}%`,
+    '--rad': `${3 + (n % 4)}px ${4 + (n % 3)}px ${3 + ((n >> 2) % 4)}px ${5 - (n % 3)}px`,
+  } as CSSProperties
+}
+
+/**
+ * The finish, on the face of the closed box: the name pressed into the lid, and a paper
+ * record stuck on like a label, with the board's blocks in ink (never the solution), a sticky
+ * note holding only the time, a stamp for a hint or a new best, and the seed printed on it.
+ */
 export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMainScreen }: Props) {
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const [copied, copy] = useCopy()
+  const best = newBest && !assisted
 
-  const copySeed = async () => {
-    try {
-      await navigator.clipboard.writeText(seed)
-    } catch {
-      return
-    }
-    play('copy')
-    haptic('tick')
-    setCopied(true)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setCopied(false), 1600)
-  }
-
-  const timeLabel = assisted ? 'Time with a hint' : newBest ? 'Time · new best' : 'Time'
+  useEffect(() => {
+    const t = setTimeout(() => {
+      play('lock')
+      haptic('success')
+    }, SEAL_HITS * 1000)
+    return () => clearTimeout(t)
+  }, [])
 
   return (
     <motion.div
-      className="success"
+      className="success on-lid"
       role="dialog"
       aria-modal="true"
       aria-label="Puzzle solved"
@@ -49,39 +62,95 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
       transition={{ duration: 0.2 }}
     >
       <motion.div
-        className="success-inner"
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.05 }}
+        className="lid-face"
+        initial={{ y: -24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 28 }}
       >
-        <Wordmark />
-        <Board blocks={blocks} labels={false} className="fingerprint" />
-        <div className="success-stats">
-          <div className="stat-row chip">
-            <span className="label">{timeLabel}</span>
-            <span className="stat-value">{formatTime(ms)}</span>
-          </div>
-          <button className="stat-row chip copyable" onClick={copySeed} aria-label={`Copy seed ${seed}`}>
-            <span className="label">Seed</span>
-            <span className="stat-value">
-              {seed}
-              <span className={`copy-icon ${copied ? 'done' : ''}`} aria-hidden>
-                {copied ? <PiCheckBold /> : <PiCopyBold />}
-              </span>
-            </span>
-            <span className="sr-only" aria-live="polite">
-              {copied ? 'Seed copied' : ''}
-            </span>
-          </button>
+        <div className="lid-heading" aria-hidden>
+          <span className="lid-title">{GAME_NAME}</span>
+          <span className="lid-sub">7 blocks · 9 pieces · 1 board</span>
         </div>
-        <div className="success-actions">
-          <button className="btn primary wide" onClick={onNewRun} autoFocus>
+
+        <motion.div
+          className="win-paper"
+          initial={{ y: 40, rotate: 7, opacity: 0 }}
+          animate={{ y: 0, rotate: 2.5, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 22, delay: PAPER_IN }}
+        >
+          <span className="paper-tape" aria-hidden />
+          <div className="paper-head">
+            <span className="paper-title">Solved</span>
+            {(assisted || best) && (
+              <motion.span
+                className={`paper-stamp ${assisted ? 'hint' : 'best'}`}
+                initial={{ scale: 1.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 22, delay: SEAL_HITS + 0.3 }}
+              >
+                {assisted ? <PiLightbulbFill /> : <PiTrophyFill />}
+                {assisted ? 'With a hint' : 'New best'}
+              </motion.span>
+            )}
+          </div>
+
+          <div className="paper-board">
+            <span className="paper-cols" aria-hidden>
+              {Array.from({ length: SIZE }, (_, i) => (
+                <span key={i}>{i + 1}</span>
+              ))}
+            </span>
+            <span className="paper-rows" aria-hidden>
+              {ROWS.split('').map((r) => (
+                <span key={r}>{r}</span>
+              ))}
+            </span>
+            <span className="paper-grid" role="img" aria-label="This board's blocks">
+              {Array.from({ length: SIZE * SIZE }, (_, i) =>
+                blocks.has(i) ? <i key={i} className="ink" style={inkStyle(i)} /> : <i key={i} />,
+              )}
+            </span>
+          </div>
+
+          {/* The seed keeps to the left; the right of the foot is left clear for the time note. */}
+          <div className="paper-foot">
+            <button className="paper-seed" onClick={() => copy(seed)} aria-label={`Copy seed ${seed}`}>
+              <span className="paper-no">Seed</span>
+              {/* Same as the seed on the frame: the code turns into "Copied" for a moment, keeping its width. */}
+              <span className={`paper-code seed-swap ${copied ? 'is-copied' : ''}`}>
+                <span>{seed}</span>
+                <span aria-hidden={!copied}>Copied</span>
+              </span>
+              {copied ? <PiCheckBold /> : <PiCopyBold />}
+            </button>
+          </div>
+
+          {/* The time, on a sticky note slapped onto the label's corner. */}
+          <motion.div
+            className="time-note"
+            initial={{ x: 40, y: -50, rotate: 20, scale: 1.15, opacity: 0 }}
+            animate={{ x: 0, y: 0, rotate: 6, scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 24, delay: SEAL_HITS - 0.2 }}
+            aria-label={`Time ${formatTime(ms)}`}
+          >
+            <span className="time-note-label">Time</span>
+            <span className="time-note-value">{formatTime(ms)}</span>
+          </motion.div>
+        </motion.div>
+
+        <motion.div
+          className="lid-actions"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: SEAL_HITS + 0.2 }}
+        >
+          <button className="lid-btn primary" onClick={onNewRun} autoFocus>
             New run
           </button>
-          <button className="btn secondary wide" onClick={onMainScreen}>
+          <button className="lid-btn secondary" onClick={onMainScreen}>
             Main screen
           </button>
-        </div>
+        </motion.div>
       </motion.div>
     </motion.div>
   )
