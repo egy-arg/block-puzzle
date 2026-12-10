@@ -5,5 +5,6 @@
 - [ ] Add drag-to-swipe on the piece tray for mobile and tablet
 - [ ] Change the icon set to reicon.dev
 - [x] Adjust the contrast in the pause menu
-- [ ] Explore the game over screen
+- [x] Explore the game over screen (picked Pack the box, see design/game-over.md)
 - [ ] Change the Tactile logo, then change what is written on the box lid
+- [ ] Improve the in-game layout, especially on mobile

@@ -30,6 +30,7 @@ import { PieceShape } from './components/PieceShape'
 import { PauseOverlay } from './components/PauseOverlay'
 import { HOLD_MS, RollPanel } from './components/RollPanel'
 import { WinOverlay } from './components/WinOverlay'
+import { GameOver, type Ended } from './components/GameOver'
 import { Wordmark } from './components/Wordmark'
 import { DICE_CELLS } from './game/dice'
 import { PIECES, PIECE_BY_ID, SIZE, bounds, type PieceId } from './game/pieces'
@@ -129,6 +130,8 @@ export default function App() {
   const [soundOn, setSoundOn] = useState(readSoundOn)
   /** The intro starts with a closed box; the menu appears once its lid is off. */
   const [lidOpen, setLidOpen] = useState(false)
+  // Game over: the board as it was when you quit, packed away on its own screen.
+  const [ended, setEnded] = useState<Ended | null>(null)
   const [howTo, setHowTo] = useState(false)
   const prevPieces = useRef(state.pieces)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -501,7 +504,7 @@ export default function App() {
             selected={state.selected}
             gridRef={gridRef}
             rolling={holding}
-            labels={!playing}
+            labels={false}
             onPiecePointerDown={(id, e) => beginDrag(id, true)(e)}
             frame={
               playing && state.setup ? (
@@ -681,9 +684,32 @@ export default function App() {
             onResume={() => dispatch({ type: 'resume', now: performance.now() })}
             onHowToPlay={() => setHowTo(true)}
             onQuit={() => {
+              setEnded({
+                seed: state.setup!.seed,
+                blockers: state.setup!.blockers,
+                fixed: currentPlacements(state),
+                ms: elapsed,
+              })
               dispatch({ type: 'reset' })
               history.replaceState(null, '', location.pathname)
             }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {ended && (
+          <GameOver
+            ended={ended}
+            onRetry={() => {
+              setEnded(null)
+              start(ended.seed)
+            }}
+            onNewRun={() => {
+              setEnded(null)
+              start(randomSeed())
+            }}
+            onMainScreen={() => setEnded(null)}
           />
         )}
       </AnimatePresence>
