@@ -1011,7 +1011,8 @@ input:focus-visible {
 /* Two equal buttons side by side; they stack when the dialog is too narrow for both. */
 .dialog-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  /* Wide enough for an icon and a two-word label on one line; narrower dialogs stack them. */
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 12px;
 }
 .dialog-actions .btn {
@@ -1163,7 +1164,7 @@ input:focus-visible {
     grid-area: rack;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 32px;
     width: calc(100% + 2 * var(--page-x));
     margin: 0 calc(-1 * var(--page-x));
     padding: 14px var(--page-x) 18px;
@@ -2577,7 +2578,9 @@ kbd {
   justify-content: center;
   gap: 4px;
   padding: 16px 12px 12px;
-  background: linear-gradient(180deg, #ffe37a 0 14px, #fff09e 14px);
+  --note-top: #ffe37a;
+  --note: #fff09e;
+  background: linear-gradient(180deg, var(--note-top) 0 14px, var(--note) 14px);
   color: #3a2c12;
   box-shadow:
     0 1px 1px rgb(60 40 20 / 0.18),
@@ -2661,12 +2664,14 @@ kbd {
     padding-left: 0;
     font-size: 11px;
   }
+  /* Smaller on phones, and nudged left, so the label and its time note stay clear of the lid's edges. */
   .win-paper {
-    width: min(320px, 100%);
-    padding: 20px 18px 18px;
+    width: min(290px, calc(100% - 40px));
+    margin-right: 16px;
+    padding: 18px 16px 16px;
   }
   .paper-board {
-    --c: min(34px, calc((100vw - 24px - 48px - 36px - 20px - 30px) / 6.9));
+    --c: min(30px, calc((100vw - 56px - 48px - 40px - 32px - 30px) / 6.9));
     --g: 5px;
   }
   .time-note {
@@ -2715,4 +2720,256 @@ kbd {
   .play.box-only .area-board {
     scale: 0.8;
   }
+}
+
+/* ---------- Phone and tablet game: the Scrabble ledge, and a balanced column ---------- */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  /* The board, ledge, hint and buttons sit as one group in the middle of the screen,
+     instead of hugging the top bar and leaving the bottom empty. */
+  .play.is-playing {
+    align-content: center;
+    row-gap: 18px;
+    padding-top: 12px;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  /* The ledge snaps piece by piece; the one in the middle lifts, the rest wait a step back. */
+  .area-rack {
+    scroll-snap-type: x mandatory;
+    padding-inline: calc(50% - 40px);
+  }
+  .loose-piece {
+    scroll-snap-align: center;
+    transition: transform 160ms ease-out;
+  }
+  .loose-piece.centered,
+  .loose-piece.selected {
+    transform: translateY(-6px) scale(1.12);
+  }
+  /* The ledge spans the whole screen, edge to edge, on phones and tablets alike, and keeps one
+     height: tall enough for a four-long piece standing up, so it never shrinks as pieces leave. */
+  .area-rack {
+    justify-self: start;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    height: calc(4 * 30px + 3 * 4px + 32px + 16px);
+  }
+  .app {
+    overflow-x: clip;
+  }
+}
+@media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .area-rack {
+    cursor: grab;
+  }
+}
+/* The time note's colour tells how fast it was. */
+.time-note.fast {
+  --note-top: #a9e08a;
+  --note: #c8f0b0;
+}
+.time-note.steady {
+  --note-top: #ffe37a;
+  --note: #fff09e;
+}
+.time-note.slow {
+  --note-top: #ffaa98;
+  --note: #ffc8bb;
+}
+.time-note.hinted {
+  --note-top: #cfcac2;
+  --note: #e4e0d9;
+}
+/* Desktop: the label sits in from the lid's edge so the note never touches it. */
+@media (min-width: 721px) {
+  .win-paper {
+    margin-right: 40px;
+  }
+}
+/* ---------- Type and fit audit ---------- */
+/* A button label never breaks over two lines; where two don't fit side by side, they stack. */
+.btn,
+.lid-btn {
+  white-space: nowrap;
+}
+/* How to play: the dots and Back/Next share a row only when there is room. */
+.how-nav {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+@media (max-width: 640px) {
+  .dialog {
+    padding: 26px 22px;
+    gap: 24px;
+  }
+  .dialog-title {
+    font-size: 26px;
+  }
+  .dialog-timer {
+    font-size: 48px;
+  }
+  .dialog-seed .stat-value {
+    font-size: 19px;
+  }
+  .btn {
+    padding: 0 16px;
+  }
+}
+/* The finish paper on phones: smaller type so the whole label reads without crowding. */
+@media (max-width: 720px) {
+  .paper-title {
+    font-size: 11px;
+  }
+  .paper-stamp {
+    padding: 3px 7px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .paper-stamp svg {
+    width: 13px;
+    height: 13px;
+  }
+  .paper-no {
+    font-size: 10px;
+  }
+  .paper-code {
+    font-size: 15px;
+  }
+  .paper-seed {
+    gap: 7px;
+  }
+  .paper-seed svg {
+    width: 14px;
+    height: 14px;
+  }
+  .paper-cols span,
+  .paper-rows span {
+    font-size: 9px;
+  }
+  .time-note-label {
+    font-size: 9px;
+  }
+  .time-note-value {
+    font-size: 18px;
+  }
+  .lid-title {
+    font-size: clamp(40px, 13vw, 64px);
+  }
+}
+/* Game over: the seed sits on the lid's foot, styled like the frame's stamped seed. */
+.pack-lid .lid-seed {
+  top: auto;
+  bottom: 26px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+/* How to play: one row, arrows either side of the dots, nothing appears or moves between pages. */
+.how-nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.how-dots {
+  justify-content: center;
+}
+.page-arrow {
+  min-width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wood-light);
+  box-shadow: 0 4px 0 var(--wood-dark);
+  color: var(--cocoa);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    opacity 120ms ease-out;
+}
+.page-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+.page-arrow.next {
+  background: var(--cocoa);
+  box-shadow: 0 4px 0 var(--cocoa-lip);
+  color: var(--chip);
+}
+.page-arrow:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 transparent;
+}
+.page-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 400px) {
+  .how-dots {
+    gap: 0;
+  }
+  .how-dots button {
+    width: 20px;
+  }
+}
+/* Finish paper: "Seed" on its own line, the code and copy icon in a darker box below,
+   like the stamped seed on the board's frame and the game over lid. */
+.paper-seed {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+@media (hover: hover) {
+  .paper-seed:hover {
+    background: none;
+  }
+  .paper-seed:hover .paper-seed-box {
+    background: rgb(201 165 119 / 0.42);
+  }
+}
+.paper-seed:active {
+  background: none;
+}
+.paper-seed:active .paper-seed-box {
+  background: rgb(201 165 119 / 0.55);
+}
+.paper-seed-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 8px;
+  background: rgb(201 165 119 / 0.3);
+  box-shadow: inset 0 1px 1px rgb(90 60 30 / 0.18);
+  transition: background-color 120ms ease-out;
+}
+.paper-no {
+  min-width: 0;
+}
+/* It's a game, not a page: dragging, holding or swiping never selects text or opens the
+   long-press callout. Fields you type into still select normally. */
+.app,
+.overlay,
+.success {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.app input,
+.app textarea,
+.overlay input {
+  -webkit-user-select: text;
+  user-select: text;
 }

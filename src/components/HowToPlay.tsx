@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { PiArrowClockwiseBold, PiArrowRightBold, PiArrowUUpLeftBold, PiCheckBold, PiCopyBold, PiHandPointingFill, PiLightbulbFill } from 'react-icons/pi'
+import { PiArrowClockwiseBold, PiCaretLeftBold, PiCaretRightBold, PiArrowRightBold, PiArrowUUpLeftBold, PiCheckBold, PiCopyBold, PiHandPointingFill, PiLightbulbFill } from 'react-icons/pi'
 import { hueStyle, type Hue } from '../game/pieces'
 import { EXAMPLE_PIECES, MiniBoard } from './MiniBoard'
 
@@ -229,7 +229,12 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
             </span>
           </p>
         </div>
+        {/* Turn the page: arrows either side of the dots. Back is always there (faded on the
+            first page), and on the last page Next becomes a check with "Got it". */}
         <div className="how-nav">
+          <button className="page-arrow" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous step">
+            <PiCaretLeftBold />
+          </button>
           <span className="how-dots">
             {STEPS.map((s, i) => (
               <button
@@ -241,16 +246,20 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
               />
             ))}
           </span>
-          <div className="how-buttons">
-            {page > 0 && (
-              <button className="btn ghost" onClick={() => go(page - 1)}>
-                Back
-              </button>
+          <button
+            ref={okRef}
+            className={`page-arrow next ${last ? 'done' : ''}`}
+            onClick={() => (last ? close() : go(page + 1))}
+            aria-label={last ? 'Got it' : 'Next step'}
+          >
+            {last ? (
+              <>
+                <PiCheckBold /> <span>Got it</span>
+              </>
+            ) : (
+              <PiCaretRightBold />
             )}
-            <button ref={okRef} className="btn primary" onClick={() => (last ? close() : go(page + 1))}>
-              {last ? 'Got it' : 'Next'}
-            </button>
-          </div>
+          </button>
         </div>
         <p className="how-tip">
           Stuck? <PiLightbulbFill /> shows a hint and <PiArrowUUpLeftBold /> takes a move back.{' '}

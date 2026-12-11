@@ -130,6 +130,8 @@ export default function App() {
   const [soundOn, setSoundOn] = useState(readSoundOn)
   /** The intro starts with a closed box; the menu appears once its lid is off. */
   const [lidOpen, setLidOpen] = useState(false)
+  // The rack piece passing the middle of the ledge on phones: it lifts, and a tick marks each one.
+  const [centered, setCentered] = useState<string | null>(null)
   // Game over: the board as it was when you quit, packed away on its own screen.
   const [ended, setEnded] = useState<Ended | null>(null)
   const [howTo, setHowTo] = useState(false)
@@ -596,7 +598,49 @@ export default function App() {
         {playing && (
           <>
             {/* The pieces lie loose on the table around the board. Each keeps its spot, so nothing jumps as you place pieces. */}
-            <div className="area-rack">
+            <div
+              className="area-rack"
+              onWheel={(e) => {
+                // A mouse wheel scrolls the ledge sideways.
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+              }}
+              onPointerDown={(e) => {
+                // With a mouse, dragging the ledge itself (not a piece) scrolls it, like a swipe.
+                if (e.pointerType !== 'mouse' || (e.target as HTMLElement).closest('.piece-shape')) return
+                const rack = e.currentTarget
+                const x0 = e.clientX
+                const s0 = rack.scrollLeft
+                rack.style.scrollSnapType = 'none'
+                const move = (m: PointerEvent) => (rack.scrollLeft = s0 - (m.clientX - x0))
+                const up = () => {
+                  rack.style.scrollSnapType = ''
+                  window.removeEventListener('pointermove', move)
+                  window.removeEventListener('pointerup', up)
+                }
+                window.addEventListener('pointermove', move)
+                window.addEventListener('pointerup', up)
+              }}
+              onScroll={(e) => {
+                      // The ledge snaps piece by piece; a tick as each one passes the middle.
+                      const rack = e.currentTarget
+                      const mid = rack.getBoundingClientRect().left + rack.clientWidth / 2
+                      let best: string | null = null
+                      let dist = Infinity
+                      rack.querySelectorAll<HTMLElement>('.loose-piece:not(.gone)').forEach((el) => {
+                        const r = el.getBoundingClientRect()
+                        const d = Math.abs(r.left + r.width / 2 - mid)
+                        if (d < dist) {
+                          dist = d
+                          best = el.dataset.id ?? null
+                        }
+                      })
+                      if (best !== centered) {
+                        setCentered(best)
+                        play('rattle')
+                        haptic('tick')
+                      }
+              }}
+            >
             {[state.setup?.trayOrder.slice(0, 5) ?? [], state.setup?.trayOrder.slice(5) ?? []].map((ids, side) => (
               <section key={side} className={`area-table table-${side ? 'right' : 'left'}`} aria-label="Pieces">
                 {ids.map((id, n) => {
@@ -604,7 +648,8 @@ export default function App() {
                   return (
                     <div
                       key={id}
-                      className={`loose-piece ${state.selected === id ? 'selected' : ''} ${placed ? 'gone' : ''}`}
+                      data-id={id}
+                      className={`loose-piece ${state.selected === id ? 'selected' : ''} ${placed ? 'gone' : ''} ${centered === id ? 'centered' : ''}`}
                       style={
                         {
                           '--tilt': `${TILTS[(side * 5 + n) % TILTS.length]}deg`,
@@ -638,6 +683,7 @@ export default function App() {
           </>
         )}
       </main>
+
 
       {/* The long-press ring: it fills around the finger, and the piece flips when it closes. */}
       {drag && !drag.moved && !drag.flipped && (
