@@ -1,10 +1,12 @@
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { PiCheckBold, PiCopyBold } from 'react-icons/pi'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
 import { PIECES, type PieceId } from '../game/pieces'
 import type { Placement } from '../game/solver'
 import { formatTime } from '../time'
+import { useCopy } from '../useCopy'
 import { Board } from './Board'
 import { GAME_NAME } from './Wordmark'
 
@@ -37,6 +39,7 @@ export function GameOver({ ended, onRetry, onNewRun, onMainScreen }: Props) {
   const blocks = useMemo(() => new Set(ended.blockers), [ended.blockers])
   const [left, setLeft] = useState(ended.fixed.length)
   const [closed, setClosed] = useState(false)
+  const [copied, copy] = useCopy()
 
   useEffect(() => {
     if (left > 0) {
@@ -81,12 +84,21 @@ export function GameOver({ ended, onRetry, onNewRun, onMainScreen }: Props) {
             initial={{ y: '-120%', rotate: -4, opacity: 0 }}
             animate={closed ? { y: 0, rotate: 0, opacity: 1 } : undefined}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            aria-hidden
           >
             <div className="box-lid-stamp">
               <span className="box-lid-name">{GAME_NAME}</span>
-              <span className="box-lid-sub">{ended.seed}</span>
             </div>
+            {/* The seed, stamped along the lid's foot exactly as on the board's frame. */}
+            <button className="stamped-seed lid-seed" onClick={() => copy(ended.seed)} aria-label={`Copy seed ${ended.seed}`}>
+              <span className="seed-word">Seed</span>
+              <span className="seed-box">
+                <span className={`seed-swap ${copied ? 'is-copied' : ''}`}>
+                  <span>{ended.seed}</span>
+                  <span aria-hidden={!copied}>Copied</span>
+                </span>
+                {copied ? <PiCheckBold /> : <PiCopyBold />}
+              </span>
+            </button>
           </motion.div>
         </div>
         <motion.div
@@ -97,7 +109,7 @@ export function GameOver({ ended, onRetry, onNewRun, onMainScreen }: Props) {
         >
           <span className="label">Packed away</span>
           <p className="lede">
-            {ended.fixed.length} of {PIECES.length} pieces in, after {formatTime(ended.ms)}. The seed on the lid brings this board back.
+            {ended.fixed.length} of {PIECES.length} pieces in, after {formatTime(ended.ms)}. Copy the seed on the lid to bring this board back.
           </p>
         </motion.div>
         <div className="success-actions">

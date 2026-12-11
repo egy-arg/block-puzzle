@@ -33,6 +33,9 @@ const inkStyle = (i: number): CSSProperties => {
   } as CSSProperties
 }
 
+/** The sticky note's colour: green under 30 s, yellow up to 60 s, red after; grey when a hint was used. */
+const noteTone = (ms: number, assisted: boolean) => (assisted ? 'hinted' : ms < 30_000 ? 'fast' : ms <= 60_000 ? 'steady' : 'slow')
+
 /**
  * The finish, on the face of the closed box: the name pressed into the lid, and a paper
  * record stuck on like a label, with the board's blocks in ink (never the solution), a sticky
@@ -69,7 +72,6 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
       >
         <div className="lid-heading" aria-hidden>
           <span className="lid-title">{GAME_NAME}</span>
-          <span className="lid-sub">7 blocks · 9 pieces · 1 board</span>
         </div>
 
         <motion.div
@@ -117,17 +119,19 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
             <button className="paper-seed" onClick={() => copy(seed)} aria-label={`Copy seed ${seed}`}>
               <span className="paper-no">Seed</span>
               {/* Same as the seed on the frame: the code turns into "Copied" for a moment, keeping its width. */}
-              <span className={`paper-code seed-swap ${copied ? 'is-copied' : ''}`}>
-                <span>{seed}</span>
-                <span aria-hidden={!copied}>Copied</span>
+              <span className="paper-seed-box">
+                <span className={`paper-code seed-swap ${copied ? 'is-copied' : ''}`}>
+                  <span>{seed}</span>
+                  <span aria-hidden={!copied}>Copied</span>
+                </span>
+                {copied ? <PiCheckBold /> : <PiCopyBold />}
               </span>
-              {copied ? <PiCheckBold /> : <PiCopyBold />}
             </button>
           </div>
 
           {/* The time, on a sticky note slapped onto the label's corner. */}
           <motion.div
-            className="time-note"
+            className={`time-note ${noteTone(ms, assisted)}`}
             initial={{ x: 40, y: -50, rotate: 20, scale: 1.15, opacity: 0 }}
             animate={{ x: 0, y: 0, rotate: 6, scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 420, damping: 24, delay: SEAL_HITS - 0.2 }}
