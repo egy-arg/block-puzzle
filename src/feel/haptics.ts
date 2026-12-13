@@ -43,14 +43,8 @@ function iosSwitch(): HTMLLabelElement {
   return label
 }
 
-let enabled = true
-
-export function setHapticsEnabled(on: boolean) {
-  enabled = on
-}
 
 export function haptic(kind: Haptic) {
-  if (!enabled) return
   if (canVibrate) {
     navigator.vibrate(PATTERNS[kind])
     return
@@ -63,7 +57,7 @@ export function haptic(kind: Haptic) {
 
 /** Android only: one pulse per wave as the roll lands, timed to the stamp animation. */
 export function hapticStamps(pulses: { at: number; ms: number }[]) {
-  if (!enabled || !canVibrate || pulses.length === 0) return
+  if (!canVibrate || pulses.length === 0) return
   const pattern: number[] = [0]
   let at = 0
   for (const p of pulses) {

@@ -10,7 +10,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { IconCheck, IconCopy, IconFlip, IconHint, IconPause, IconRedo, IconRotate, IconSoundOff, IconSoundOn, IconTrophy, IconUndo } from './icons'
+import { IconCheck, IconCopy, IconFlip, IconHint, IconPause, IconRedo, IconRotate, IconSoundOff, IconSoundOn, IconUndo } from './icons'
 import { Board, type Landing } from './components/Board'
 import { BoxLid } from './intro/BoxLid'
 import { HowToPlay, hasSeenHowToPlay } from './components/HowToPlay'
@@ -29,7 +29,7 @@ import { LAST_WAVE, WAVE_IMPACTS } from './feel/stamp'
 import { play, setMuted, unlockAudio } from './feel/sound'
 import { requestSolve } from './solverClient'
 import { useCopy } from './useCopy'
-import { formatClock, formatTime, readBest, readSoundOn, writeBest, writeSoundOn } from './time'
+import { formatClock, readBest, readSoundOn, writeBest, writeSoundOn } from './time'
 
 /** How far above a finger a dragged piece floats, in px, so it isn't hidden under the thumb. */
 const TOUCH_LIFT = 72
@@ -154,11 +154,18 @@ export default function App() {
     history.replaceState(null, '', `?seed=${seed}`)
   }, [])
 
-  // A shared link (?seed=XXXX-XXXX) opens straight into that game.
+  // A shared link (?seed=XXXX-XXXX) opens straight into that game. A challenge link adds
+  // &beat=41.3 (seconds): the time a friend set on that board, shown on the frame to beat.
+  const [challenge, setChallenge] = useState<{ seed: string; ms: number } | null>(null)
   useEffect(() => {
-    const seed = parseSeed(new URLSearchParams(location.search).get('seed'))
-    if (seed) start(seed)
+    const params = new URLSearchParams(location.search)
+    const seed = parseSeed(params.get('seed'))
+    if (!seed) return
+    const beat = Number(params.get('beat'))
+    if (Number.isFinite(beat) && beat > 0 && beat < 24 * 3600) setChallenge({ seed, ms: Math.round(beat * 1000) })
+    start(seed)
   }, [start])
+  const toBeat = challenge && challenge.seed === state.setup?.seed ? challenge.ms : null
 
 
   // Timer
@@ -440,10 +447,6 @@ export default function App() {
           label="Pause game"
         />
         <div className="topbar-end">
-          <div className="best">
-            <IconTrophy />
-            <span>{best === null ? 'No best yet' : `Best ${formatTime(best)}`}</span>
-          </div>
           <button
             className="btn ghost icon sound-toggle"
             onClick={() => {
@@ -502,6 +505,11 @@ export default function App() {
                   {/* Time engraved on top, seed stamped below, the controls as pegs on the corners. */}
                   <span className="engraved-time" aria-label="Time">
                     {formatClock(elapsed)}
+                    {toBeat !== null && (
+                      <span className="engraved-beat" aria-label={`Time to beat ${formatClock(toBeat)}`}>
+                        / {formatClock(toBeat)}
+                      </span>
+                    )}
                   </span>
                   <button
                     className="stamped-seed"
@@ -756,6 +764,7 @@ export default function App() {
             ms={elapsed}
             assisted={state.assisted}
             newBest={newBest}
+            toBeat={toBeat}
             onNewRun={() => start(randomSeed())}
             onMainScreen={() => {
               dispatch({ type: 'reset' })
