@@ -2973,3 +2973,86 @@ kbd {
   -webkit-user-select: text;
   user-select: text;
 }
+/* The game icon beside the name in the top bar. */
+img.wordmark-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+/* The mark pressed into the lid, in the wood's own tone, like the name beside it. */
+.lid-mark {
+  display: block;
+  color: rgb(110 76 40 / 0.5);
+  filter: drop-shadow(0 -1px 0 rgb(60 40 20 / 0.28)) drop-shadow(0 2px 0 rgb(255 255 255 / 0.45));
+}
+/* Intro and game over: the mark sits above the name inside the stamp. */
+.box-lid-stamp .lid-mark {
+  width: clamp(40px, 7vw, 56px);
+  height: auto;
+  margin-bottom: 4px;
+}
+/* Finish: mark and name side by side, the mark as tall as the capital. */
+.lid-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.26em;
+  font-size: clamp(52px, 8vw, 84px);
+}
+.lid-lockup .lid-mark {
+  /* As in the logo: the mark a little taller than the capital T, centred on the word. */
+  flex-shrink: 0;
+  width: 0.92em;
+  height: 0.92em;
+}
+.lid-lockup .lid-title {
+  font-size: 1em;
+}
+@media (max-width: 720px) {
+  .lid-lockup {
+    font-size: clamp(40px, 13vw, 64px);
+  }
+}
+/* Intro and game over lids: the logo as designed, mark beside the name and the tagline under
+   it, pressed straight into the wood with no stamped frame around it. */
+.box-lid-stamp {
+  gap: 14px;
+  padding: 0;
+  border: 0;
+}
+.box-lid-stamp .lid-lockup {
+  font-size: clamp(40px, 8vw, 60px);
+}
+.box-lid-stamp .lid-lockup .box-lid-name {
+  font-size: 1em;
+  line-height: 1;
+}
+.box-lid-stamp .lid-mark {
+  margin: 0;
+}
+.box-lid-stamp .lid-lockup .lid-mark {
+  width: 0.92em;
+  height: 0.92em;
+}
+.box-lid-tagline {
+  font-size: clamp(16px, 3vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+/* Intro: the instruction sits along the lid's foot, like the seed does on the game over lid. */
+.box-lid-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* On the intro and game over lids the mark takes the name's colour and its light lower edge. */
+.box-lid-stamp .lid-mark {
+  color: inherit;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.45));
+}
+/* A tighter gap between the mark and the name, so they read as one logo. */
+.lid-lockup {
+  gap: 0.14em;
+}

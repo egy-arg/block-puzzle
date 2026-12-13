@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PiCheckBold, PiCopyBold, PiPlayBold, PiQuestionBold, PiSignOutBold } from 'react-icons/pi'
+import { IconCheck, IconCopy, IconHelp, IconPlay, IconQuit } from '../icons'
 import { formatTime } from '../time'
 import { useCopy } from '../useCopy'
 
@@ -45,7 +45,7 @@ export function PauseOverlay({ ms, seed, onResume, onQuit, onHowToPlay }: Props)
               <span className="stat-value">
                 {seed}
                 <span className={`copy-icon ${copied ? 'done' : ''}`} aria-hidden>
-                  {copied ? <PiCheckBold /> : <PiCopyBold />}
+                  {copied ? <IconCheck /> : <IconCopy />}
                 </span>
               </span>
               <span className="sr-only" aria-live="polite">
@@ -57,7 +57,7 @@ export function PauseOverlay({ ms, seed, onResume, onQuit, onHowToPlay }: Props)
                 Keep playing
               </button>
               <button className="btn danger" onClick={onQuit}>
-                <PiSignOutBold /> Quit game
+                <IconQuit /> Quit game
               </button>
             </div>
           </>
@@ -72,14 +72,14 @@ export function PauseOverlay({ ms, seed, onResume, onQuit, onHowToPlay }: Props)
             </div>
             <div className="dialog-actions">
               <button ref={resumeRef} className="btn primary" onClick={onResume}>
-                <PiPlayBold /> Resume
+                <IconPlay /> Resume
               </button>
               <button className="btn secondary" onClick={() => setConfirming(true)}>
-                <PiSignOutBold /> Quit game
+                <IconQuit /> Quit game
               </button>
             </div>
             <button className="how-link pause-how" onClick={onHowToPlay}>
-              <PiQuestionBold /> How to play
+              <IconHelp /> How to play
             </button>
           </>
         )}

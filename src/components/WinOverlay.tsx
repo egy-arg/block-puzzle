@@ -1,6 +1,7 @@
+import { LidMark } from './LidMark'
 import { motion } from 'motion/react'
 import { useEffect, type CSSProperties } from 'react'
-import { PiCheckBold, PiCopyBold, PiLightbulbFill, PiTrophyFill } from 'react-icons/pi'
+import { IconCheck, IconCopy, IconHint, IconTrophyFilled } from '../icons'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
 import { SIZE } from '../game/pieces'
@@ -71,7 +72,10 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
         transition={{ type: 'spring', stiffness: 260, damping: 28 }}
       >
         <div className="lid-heading" aria-hidden>
-          <span className="lid-title">{GAME_NAME}</span>
+          <span className="lid-lockup">
+            <LidMark />
+            <span className="lid-title">{GAME_NAME}</span>
+          </span>
         </div>
 
         <motion.div
@@ -90,7 +94,7 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 22, delay: SEAL_HITS + 0.3 }}
               >
-                {assisted ? <PiLightbulbFill /> : <PiTrophyFill />}
+                {assisted ? <IconHint /> : <IconTrophyFilled />}
                 {assisted ? 'With a hint' : 'New best'}
               </motion.span>
             )}
@@ -124,7 +128,7 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
                   <span>{seed}</span>
                   <span aria-hidden={!copied}>Copied</span>
                 </span>
-                {copied ? <PiCheckBold /> : <PiCopyBold />}
+                {copied ? <IconCheck /> : <IconCopy />}
               </span>
             </button>
           </div>
