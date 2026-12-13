@@ -79,9 +79,6 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-.num {
-  font-feature-settings: var(--mono-features);
-}
 .muted {
   color: var(--ink-muted);
 }
@@ -247,15 +244,6 @@ input:focus-visible {
 .sound-toggle {
   width: 44px;
   height: 44px;
-  color: var(--ink-muted);
-}
-.best {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  font-feature-settings: var(--mono-features);
   color: var(--ink-muted);
 }
 
@@ -852,18 +840,13 @@ input:focus-visible {
   line-height: 1.5;
   color: var(--ink-muted);
 }
-.dice-row {
-  display: flex;
-  gap: 8px;
-}
+
 .die {
   --cell: 46px;
   width: 46px;
   height: 46px;
 }
-.dice-row.shaking .die {
-  animation: shake 180ms ease-in-out infinite alternate;
-}
+
 @keyframes shake {
   from {
     transform: translateY(-2px) rotate(-8deg);
@@ -873,50 +856,10 @@ input:focus-visible {
   }
 }
 
-.hold-button {
-  position: relative;
-  height: 72px;
-  width: 100%;
-  margin-bottom: 6px;
-  border: 0;
-  border-radius: 20px;
-  overflow: hidden;
-  background: var(--cocoa);
-  color: var(--chip);
-  box-shadow: 0 6px 0 var(--cocoa-lip);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition:
-    transform 90ms ease-out,
-    box-shadow 90ms ease-out;
-}
-.hold-button.holding,
-.hold-button:active {
-  transform: translateY(6px);
-  box-shadow: 0 0 0 var(--cocoa-lip);
-}
-.hold-progress {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  background: rgb(255 255 255 / 0.14);
-}
-.hold-button.holding .hold-progress {
-  animation: fill var(--hold-ms) linear forwards;
-}
 @keyframes fill {
   to {
     width: 100%;
   }
-}
-.hold-label {
-  position: relative;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .seed-entry {
@@ -950,7 +893,6 @@ input:focus-visible {
 
 /* ---------- Game panel ---------- */
 
-
 .key-hints {
   font-size: 13px;
   font-weight: 600;
@@ -964,9 +906,6 @@ input:focus-visible {
 .piece-controls .btn {
   flex: 1;
   height: 56px;
-}
-.mobile-only {
-  display: none;
 }
 
 /* ---------- Pause ---------- */
@@ -1055,12 +994,7 @@ input:focus-visible {
   padding: 16px;
   border-radius: 32px;
 }
-.success-stats {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+
 .stat-row {
   width: 100%;
   height: 64px;
@@ -1137,9 +1071,7 @@ input:focus-visible {
   .desktop-only {
     display: none;
   }
-  .mobile-only {
-    display: inline-flex;
-  }
+
   .play {
     padding: 0 var(--page-x) calc(24px + env(safe-area-inset-bottom));
     align-content: start;
@@ -1231,9 +1163,7 @@ input:focus-visible {
   .wordmark-text {
     font-size: 19px;
   }
-  .best {
-    font-size: 13px;
-  }
+
   .col-labels,
   .row-labels {
     display: none;
@@ -1279,9 +1209,7 @@ input:focus-visible {
   .roll-panel {
     gap: 24px;
   }
-  .dice-row {
-    gap: 6px;
-  }
+
   .die {
     flex: 1;
     width: auto;
@@ -1293,12 +1221,11 @@ input:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dice-row.shaking .die,
   .grid.rolling .iron,
-  .tray.thud,
-  .placed.landing,
-  .floating .bump,
-  .dust {
+.tray.thud,
+.placed.landing,
+.floating .bump,
+.dust {
     animation: none;
   }
   /* Blocks still arrive one by one, but fade in instead of dropping. */
@@ -1359,12 +1286,7 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.box-lid-sub {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
+
 .box-lid-hint {
   display: inline-flex;
   align-items: center;
@@ -1401,7 +1323,6 @@ input:focus-visible {
 .mini.tile {
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
 }
-
 
 @keyframes rattle {
   from {
@@ -1545,7 +1466,6 @@ input:focus-visible {
   }
 }
 
-
 /* ---------- The dice cup: hold to shake, let go to throw ---------- */
 
 .dice-cup {
@@ -1577,15 +1497,6 @@ input:focus-visible {
   gap: 3px;
   justify-content: center;
 }
-@keyframes jostle {
-  from {
-    transform: translateY(0) rotate(-6deg);
-  }
-  to {
-    transform: translateY(-5px) rotate(6deg);
-  }
-}
-
 
 .obj-cup {
   position: relative;
@@ -2112,10 +2023,7 @@ kbd {
   border-radius: 5px;
   background: var(--cocoa);
 }
-.how-buttons {
-  display: flex;
-  gap: 8px;
-}
+
 .how-skip {
   margin-left: auto;
   padding: 0;
@@ -2375,15 +2283,6 @@ kbd {
   text-shadow:
     0 -1px 0 rgb(60 40 20 / 0.28),
     0 2px 0 rgb(255 255 255 / 0.45);
-}
-.lid-sub {
-  padding-left: 4px;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgb(90 60 30 / 0.5);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 /* The paper label */
@@ -2660,10 +2559,7 @@ kbd {
     text-align: center;
     gap: 10px;
   }
-  .lid-sub {
-    padding-left: 0;
-    font-size: 11px;
-  }
+
   /* Smaller on phones, and nudged left, so the label and its time note stay clear of the lid's edges. */
   .win-paper {
     width: min(290px, calc(100% - 40px));
@@ -3055,4 +2951,36 @@ img.wordmark-mark {
 /* A tighter gap between the mark and the name, so they read as one logo. */
 .lid-lockup {
   gap: 0.14em;
+}
+
+/* ---------- Challenge links ---------- */
+/* On the frame: the friend's time sits after yours, smaller. */
+.engraved-beat {
+  margin-left: 0.35em;
+  font-size: 0.6em;
+  opacity: 0.75;
+}
+/* Finish: the share button, and how you did against the challenge. */
+.lid-btn.share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--piece-yellow);
+  color: var(--cocoa);
+  box-shadow: 0 5px 0 var(--piece-yellow-lip);
+}
+.lid-btn.share svg {
+  width: 18px;
+  height: 18px;
+}
+.beat-result {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--cocoa);
+}
+.beat-result.lost {
+  color: rgb(90 60 30 / 0.7);
 }

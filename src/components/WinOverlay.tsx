@@ -1,7 +1,7 @@
 import { LidMark } from './LidMark'
 import { motion } from 'motion/react'
 import { useEffect, type CSSProperties } from 'react'
-import { IconCheck, IconCopy, IconHint, IconTrophyFilled } from '../icons'
+import { IconCheck, IconCopy, IconHint, IconShare, IconTrophyFilled } from '../icons'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
 import { SIZE } from '../game/pieces'
@@ -15,6 +15,8 @@ interface Props {
   ms: number
   assisted: boolean
   newBest: boolean
+  /** A friend's time on this board, when the game came from their challenge link. */
+  toBeat?: number | null
   onNewRun: () => void
   onMainScreen: () => void
 }
@@ -42,8 +44,16 @@ const noteTone = (ms: number, assisted: boolean) => (assisted ? 'hinted' : ms < 
  * record stuck on like a label, with the board's blocks in ink (never the solution), a sticky
  * note holding only the time, a stamp for a hint or a new best, and the seed printed on it.
  */
-export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMainScreen }: Props) {
+export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null, onNewRun, onMainScreen }: Props) {
   const [copied, copy] = useCopy()
+  const [shared, share] = useCopy(2200)
+
+  // The challenge link: this board, plus your time to beat. A hinted run sends the board only.
+  const link = `${location.origin}${location.pathname}?seed=${seed}${assisted ? '' : `&beat=${(ms / 1000).toFixed(1)}`}`
+  const message = assisted
+    ? `Try this ${GAME_NAME} board: ${seed}. ${link}`
+    : `I solved ${GAME_NAME} board ${seed} in ${formatTime(ms)}. Can you beat it? ${link}`
+  const beatBy = toBeat !== null && !assisted ? toBeat - ms : null
   const best = newBest && !assisted
 
   useEffect(() => {
@@ -152,8 +162,18 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, onNewRun, onMa
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: SEAL_HITS + 0.2 }}
         >
+          {beatBy !== null && (
+            <p className={`beat-result ${beatBy > 0 ? 'won' : 'lost'}`}>
+              {beatBy > 0
+                ? `You beat ${formatTime(toBeat!)} by ${(beatBy / 1000).toFixed(1)}s`
+                : `${formatTime(toBeat!)} still stands, ${(-beatBy / 1000).toFixed(1)}s to go`}
+            </p>
+          )}
           <button className="lid-btn primary" onClick={onNewRun} autoFocus>
             New run
+          </button>
+          <button className="lid-btn share" onClick={() => share(message)}>
+            {shared ? <IconCheck /> : <IconShare />} {shared ? 'Link copied' : assisted ? 'Share this board' : 'Challenge a friend'}
           </button>
           <button className="lid-btn secondary" onClick={onMainScreen}>
             Main screen

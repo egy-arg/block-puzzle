@@ -14,6 +14,7 @@ import {
   Play,
   Redo,
   RotateRight,
+  Share,
   Trophy,
   Undo,
   VolumeHigh,
@@ -46,7 +47,6 @@ export const IconRotate = make(RotateRight)
 export const IconFlip = make(FlipH)
 export const IconCopy = make(Copy)
 export const IconCheck = make(Check)
-export const IconTrophy = make(Trophy)
 export const IconTrophyFilled = make(Trophy, 'Filled')
 export const IconSoundOn = make(VolumeHigh)
 export const IconSoundOff = make(VolumeSlash)
@@ -58,3 +58,4 @@ export const IconMove = make(Hand)
 export const IconArrowRight = make(ArrowRight)
 export const IconPrev = make(ChevronLeft)
 export const IconNext = make(ChevronRight)
+export const IconShare = make(Share)
