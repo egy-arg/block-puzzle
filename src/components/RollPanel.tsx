@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent, type HTMLAttributes } from 'react'
-import { PiHandPointingFill, PiQuestionBold } from 'react-icons/pi'
+import { IconHand, IconHelp } from '../icons'
 import { formatSeedInput } from '../game/seed'
 
 export const HOLD_MS = 650
@@ -118,7 +118,7 @@ export function RollPanel({ holding, tooShort, onHoldStart, onHoldEnd, onPlaySee
           nine pieces.
         </p>
         <button className="how-link" onClick={onHowToPlay}>
-          <PiQuestionBold /> How to play
+          <IconHelp /> How to play
         </button>
       </div>
       <button
@@ -129,7 +129,7 @@ export function RollPanel({ holding, tooShort, onHoldStart, onHoldEnd, onPlaySee
         <DiceCup />
         {!tried && (
           <span className="hand-hint" aria-hidden>
-            <PiHandPointingFill />
+            <IconHand />
           </span>
         )}
         <span className="cup-label">{holding ? 'Shaking…' : tooShort ? 'Hold a little longer' : 'Hold to throw'}</span>

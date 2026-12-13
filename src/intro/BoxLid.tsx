@@ -1,6 +1,7 @@
+import { LidMark } from '../components/LidMark'
 import { motion, useAnimationControls } from 'motion/react'
 import { useRef, useState } from 'react'
-import { PiArrowsOutCardinalBold } from 'react-icons/pi'
+import { IconMove } from '../icons'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
 import { GAME_NAME } from '../components/Wordmark'
@@ -67,11 +68,14 @@ export function BoxLid({ onOpen }: { onOpen: () => void }) {
       }}
     >
       <div className="box-lid-stamp">
-        <span className="box-lid-name">{GAME_NAME}</span>
-        <span className="box-lid-sub">7 blocks · 9 pieces</span>
+        <span className="lid-lockup">
+          <LidMark />
+          <span className="box-lid-name">{GAME_NAME}</span>
+        </span>
+        <span className="box-lid-tagline">Think inside the box</span>
       </div>
       <span className="box-lid-hint">
-        <PiArrowsOutCardinalBold /> Slide the lid off
+        <IconMove /> Slide the lid off
       </span>
     </motion.div>
   )

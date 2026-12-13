@@ -1,6 +1,7 @@
+import { LidMark } from './LidMark'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
-import { PiCheckBold, PiCopyBold } from 'react-icons/pi'
+import { IconCheck, IconCopy } from '../icons'
 import { haptic } from '../feel/haptics'
 import { play } from '../feel/sound'
 import { PIECES, type PieceId } from '../game/pieces'
@@ -86,7 +87,11 @@ export function GameOver({ ended, onRetry, onNewRun, onMainScreen }: Props) {
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           >
             <div className="box-lid-stamp">
-              <span className="box-lid-name">{GAME_NAME}</span>
+              <span className="lid-lockup">
+                <LidMark />
+                <span className="box-lid-name">{GAME_NAME}</span>
+              </span>
+              <span className="box-lid-tagline">Think inside the box</span>
             </div>
             {/* The seed, stamped along the lid's foot exactly as on the board's frame. */}
             <button className="stamped-seed lid-seed" onClick={() => copy(ended.seed)} aria-label={`Copy seed ${ended.seed}`}>
@@ -96,7 +101,7 @@ export function GameOver({ ended, onRetry, onNewRun, onMainScreen }: Props) {
                   <span>{ended.seed}</span>
                   <span aria-hidden={!copied}>Copied</span>
                 </span>
-                {copied ? <PiCheckBold /> : <PiCopyBold />}
+                {copied ? <IconCheck /> : <IconCopy />}
               </span>
             </button>
           </motion.div>

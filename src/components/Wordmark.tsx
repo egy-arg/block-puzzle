@@ -9,12 +9,7 @@ interface Props {
 export function Wordmark({ onClick, label }: Props) {
   const content = (
     <>
-      <span className="wordmark-mark" aria-hidden>
-        <span style={{ background: 'var(--piece-red)' }} />
-        <span style={{ background: 'var(--piece-yellow)' }} />
-        <span style={{ background: 'var(--piece-sky)' }} />
-        <span style={{ background: 'var(--wood-dark)' }} />
-      </span>
+      <img className="wordmark-mark" src="/tactile-icon.png" alt="" width={32} height={32} />
       <span className="wordmark-text">{GAME_NAME}</span>
     </>
   )

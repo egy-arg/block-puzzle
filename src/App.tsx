@@ -10,19 +10,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import {
-  PiArrowClockwiseBold,
-  PiArrowUUpLeftBold,
-  PiArrowUUpRightBold,
-  PiCheckBold,
-  PiCopyBold,
-  PiFlipHorizontalBold,
-  PiLightbulbFill,
-  PiPauseFill,
-  PiSpeakerHighBold,
-  PiSpeakerSlashBold,
-  PiTrophyBold,
-} from 'react-icons/pi'
+import { IconCheck, IconCopy, IconFlip, IconHint, IconPause, IconRedo, IconRotate, IconSoundOff, IconSoundOn, IconTrophy, IconUndo } from './icons'
 import { Board, type Landing } from './components/Board'
 import { BoxLid } from './intro/BoxLid'
 import { HowToPlay, hasSeenHowToPlay } from './components/HowToPlay'
@@ -453,7 +441,7 @@ export default function App() {
         />
         <div className="topbar-end">
           <div className="best">
-            <PiTrophyBold />
+            <IconTrophy />
             <span>{best === null ? 'No best yet' : `Best ${formatTime(best)}`}</span>
           </div>
           <button
@@ -471,7 +459,7 @@ export default function App() {
             aria-pressed={!soundOn}
             title={soundOn ? 'Sound on' : 'Sound off'}
           >
-            {soundOn ? <PiSpeakerHighBold /> : <PiSpeakerSlashBold />}
+            {soundOn ? <IconSoundOn /> : <IconSoundOff />}
           </button>
         </div>
       </header>
@@ -528,7 +516,7 @@ export default function App() {
                         <span>{state.setup.seed}</span>
                         <span aria-hidden={!copied}>Copied</span>
                       </span>
-                      {copied ? <PiCheckBold /> : <PiCopyBold />}
+                      {copied ? <IconCheck /> : <IconCopy />}
                     </span>
                   </button>
                   <button
@@ -538,7 +526,7 @@ export default function App() {
                     aria-label="Pause"
                     title="Pause (P)"
                   >
-                    <PiPauseFill />
+                    <IconPause />
                   </button>
                   <button
                     className="peg peg-tr hint"
@@ -547,7 +535,7 @@ export default function App() {
                     aria-label="Show a hint"
                     title="Show a hint"
                   >
-                    <PiLightbulbFill />
+                    <IconHint />
                   </button>
                   <button
                     className="peg peg-bl"
@@ -556,7 +544,7 @@ export default function App() {
                     aria-label="Undo"
                     title="Undo (Ctrl+Z)"
                   >
-                    <PiArrowUUpLeftBold />
+                    <IconUndo />
                   </button>
                   <button
                     className="peg peg-br"
@@ -565,7 +553,7 @@ export default function App() {
                     aria-label="Redo"
                     title="Redo (Ctrl+Shift+Z)"
                   >
-                    <PiArrowUUpRightBold />
+                    <IconRedo />
                   </button>
                 </>
               ) : undefined
@@ -674,10 +662,10 @@ export default function App() {
             <p className="touch-hints">Tap a piece to turn it · Hold to flip</p>
             <div className="area-controls piece-controls">
               <button className="btn primary" onClick={() => transform('rotate')} disabled={!state.selected}>
-                <PiArrowClockwiseBold /> Rotate
+                <IconRotate /> Rotate
               </button>
               <button className="btn secondary" onClick={() => transform('flip')} disabled={!state.selected}>
-                <PiFlipHorizontalBold /> Flip
+                <IconFlip /> Flip
               </button>
             </div>
           </>

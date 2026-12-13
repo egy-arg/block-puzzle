@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { PiArrowClockwiseBold, PiCaretLeftBold, PiCaretRightBold, PiArrowRightBold, PiArrowUUpLeftBold, PiCheckBold, PiCopyBold, PiHandPointingFill, PiLightbulbFill } from 'react-icons/pi'
+import { IconArrowRight, IconCheck, IconCopy, IconHand, IconHint, IconNext, IconPrev, IconRotate, IconUndo } from '../icons'
 import { hueStyle, type Hue } from '../game/pieces'
 import { EXAMPLE_PIECES, MiniBoard } from './MiniBoard'
 
@@ -45,7 +45,7 @@ function Shape({ cells, cols, hue, className = '', style }: { cells: number[]; c
 
 const Hand = ({ className = '' }: { className?: string }) => (
   <span className={`how-hand ${className}`} aria-hidden>
-    <PiHandPointingFill />
+    <IconHand />
   </span>
 )
 
@@ -73,7 +73,7 @@ function TurnPicture() {
   return (
     <span className="how-scene turn-scene">
       <Shape cells={[1, 0, 1, 0, 1, 1]} cols={2} hue="sky" className="turning" />
-      <PiArrowClockwiseBold className="turn-arrow" />
+      <IconRotate className="turn-arrow" />
       <Hand className="tapping" />
     </span>
   )
@@ -110,13 +110,13 @@ function SeedPicture() {
           <span className="how-seed-code">K7QM-3PZD</span>
           <span className="how-seed-copied">Copied</span>
           <span className="how-seed-icon">
-            <PiCopyBold className="icon-copy" />
-            <PiCheckBold className="icon-done" />
+            <IconCopy className="icon-copy" />
+            <IconCheck className="icon-done" />
           </span>
         </span>
         <Hand className="seed-hand" />
       </span>
-      <PiArrowRightBold className="seed-arrow" />
+      <IconArrowRight className="seed-arrow" />
       <MiniBoard pieces={0} size={96} className="seed-board" />
     </span>
   )
@@ -233,7 +233,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
             first page), and on the last page Next becomes a check with "Got it". */}
         <div className="how-nav">
           <button className="page-arrow" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous step">
-            <PiCaretLeftBold />
+            <IconPrev />
           </button>
           <span className="how-dots">
             {STEPS.map((s, i) => (
@@ -254,15 +254,15 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
           >
             {last ? (
               <>
-                <PiCheckBold /> <span>Got it</span>
+                <IconCheck /> <span>Got it</span>
               </>
             ) : (
-              <PiCaretRightBold />
+              <IconNext />
             )}
           </button>
         </div>
         <p className="how-tip">
-          Stuck? <PiLightbulbFill /> shows a hint and <PiArrowUUpLeftBold /> takes a move back.{' '}
+          Stuck? <IconHint /> shows a hint and <IconUndo /> takes a move back.{' '}
           <button className="how-skip" onClick={close}>
             Skip
           </button>
