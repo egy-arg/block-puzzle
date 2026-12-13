@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   useCallback,
+  useSyncExternalStore,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -49,6 +50,55 @@ interface Drag {
   fromBoard: boolean
   /** A long press already flipped this piece, so letting go isn't a tap. */
   flipped?: boolean
+  /** The scrolling rack the piece was picked from, on touch: a sideways swipe scrolls it instead. */
+  rack?: HTMLElement | null
+}
+
+/** A swipe counts as sideways when it moves this much more across than up or down. */
+const SIDEWAYS = 1.2
+
+/**
+ * Scrolls the rack with the finger after a sideways swipe started on a piece. The game decides
+ * this, not the browser, so a drag toward the board is never taken over by scrolling. The rack
+ * follows the finger 1:1, then glides on with the release speed and snaps to a piece.
+ */
+function swipeRack(rack: HTMLElement, pointerId: number, startX: number, x: number) {
+  const s0 = rack.scrollLeft
+  rack.style.scrollSnapType = 'none'
+  rack.scrollLeft = s0 - (x - startX)
+  let last = { x, t: performance.now() }
+  let v = 0 // px per ms, in scroll direction
+  const move = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
+    const now = performance.now()
+    const dt = Math.max(1, now - last.t)
+    v = 0.8 * (-(e.clientX - last.x) / dt) + 0.2 * v
+    last = { x: e.clientX, t: now }
+    rack.scrollLeft = s0 - (e.clientX - startX)
+  }
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    // A finger held still before letting go means no glide.
+    if (performance.now() - last.t > 80) v = 0
+    let t = performance.now()
+    const glide = (now: number) => {
+      const dt = now - t
+      t = now
+      const before = rack.scrollLeft
+      rack.scrollLeft = before + v * dt
+      v *= Math.pow(0.95, dt / 16)
+      const stuck = rack.scrollLeft === before
+      if (Math.abs(v) > 0.02 && !stuck && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(glide)
+      else rack.style.scrollSnapType = '' // snapping back on settles it on the nearest piece
+    }
+    requestAnimationFrame(glide)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
 }
 
 interface Geometry {
@@ -102,6 +152,26 @@ const SPAN = Object.fromEntries(
 
 const randomBlocks = () => new Set(DICE_CELLS.map((faces) => faces[Math.floor(Math.random() * faces.length)]))
 
+/** Phones and tablets: the stacked layout, where the closed box sits smaller in the middle. */
+const STACKED = 'not all and (min-width: 900px) and (min-aspect-ratio: 5/4)'
+function useStacked() {
+  return useSyncExternalStore(
+    (on) => {
+      const m = matchMedia(STACKED)
+      m.addEventListener('change', on)
+      return () => m.removeEventListener('change', on)
+    },
+    () => matchMedia(STACKED).matches,
+  )
+}
+
+/** The rack a touch started in, when it can scroll; otherwise null. */
+function rackOf(el: Element, fromBoard: boolean, pointerType: string) {
+  if (fromBoard || pointerType !== 'touch') return null
+  const rack = el.closest<HTMLElement>('.area-rack')
+  return rack && rack.scrollWidth > rack.clientWidth ? rack : null
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [now, setNow] = useState(() => performance.now())
@@ -133,14 +203,17 @@ export default function App() {
 
   useEffect(() => setMuted(!soundOn), [soundOn])
 
-  // Browsers keep audio locked until the first tap or key press.
+  // Browsers keep audio locked until a gesture. iOS only counts the end of a touch (touchend,
+  // click), so listen to all of them, and try again whenever the page comes back into view.
   useEffect(() => {
     const unlock = () => unlockAudio()
-    window.addEventListener('pointerdown', unlock)
-    window.addEventListener('keydown', unlock)
+    const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
+    events.forEach((e) => window.addEventListener(e, unlock, { passive: true }))
+    const onVisible = () => document.visibilityState === 'visible' && unlockAudio(false)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      events.forEach((e) => window.removeEventListener(e, unlock))
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
@@ -259,7 +332,16 @@ export default function App() {
     const move = (e: PointerEvent) => {
       const d = dragRef.current
       if (!d || e.pointerId !== d.pointerId) return
-      const moved = d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD
+      const dx = e.clientX - d.startX
+      const dy = e.clientY - d.startY
+      // Picked from the rack and moving mostly sideways: that's a swipe along the rack, not a drag.
+      if (!d.moved && d.rack && Math.hypot(dx, dy) > DRAG_THRESHOLD && Math.abs(dx) > SIDEWAYS * Math.abs(dy)) {
+        clearLongPress()
+        setDrag(null)
+        swipeRack(d.rack, d.pointerId, d.startX, e.clientX)
+        return
+      }
+      const moved = d.moved || Math.hypot(dx, dy) > DRAG_THRESHOLD
       if (moved && !d.moved) {
         clearLongPress()
         play('pick')
@@ -386,6 +468,7 @@ export default function App() {
       touch: e.pointerType === 'touch',
       moved: false,
       fromBoard,
+      rack: rackOf(e.currentTarget, fromBoard, e.pointerType),
     })
   }
 
@@ -428,6 +511,7 @@ export default function App() {
 
   const elapsed = elapsedMs(state, now)
   const lidClosed = state.phase === 'idle' && !lidOpen
+  const stacked = useStacked()
   const paused = state.phase === 'paused'
   const playing = state.phase !== 'idle'
 
@@ -471,6 +555,8 @@ export default function App() {
         <motion.div
           /* The board glides between its places: centre (closed box), beside the menu, in the game. */
           layout="position"
+          /* One animation moves and sizes the board, so position and scale never fight. */
+          animate={{ scale: lidClosed && stacked ? 0.8 : 1 }}
           transition={{ type: 'spring', visualDuration: 0.55, bounce: 0.1 }}
           className={`area-board ${paused ? 'covered' : ''}`}
           aria-hidden={paused}
@@ -578,7 +664,7 @@ export default function App() {
             className="area-side"
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1], delay: 0.35 }}
+            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1], delay: 0.55 }}
           >
             <RollPanel
               holding={holding}
