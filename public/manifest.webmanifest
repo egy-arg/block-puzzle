@@ -1,0 +1,16 @@
+{
+  "name": "Tactile",
+  "short_name": "Tactile",
+  "description": "Roll seven iron blocks, then fit nine pieces around them. One board, every square filled.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eee9e1",
+  "theme_color": "#eee9e1",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
