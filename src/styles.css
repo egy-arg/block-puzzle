@@ -918,8 +918,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgb(44 33 23 / 0.5);
-  backdrop-filter: blur(6px);
+  background: rgb(44 33 23 / 0.6);
   overflow-y: auto;
 }
 .dialog {
@@ -1114,9 +1113,10 @@ input:focus-visible {
     --tile: 30px;
     display: contents;
   }
-  /* Swiping sideways scrolls the rack; dragging up lifts a piece out. */
+  /* Touches on a piece belong to the game: it decides between a sideways swipe (scroll the
+     rack) and a drag toward the board. The gaps between pieces scroll natively. */
   .area-rack .piece-shape {
-    touch-action: pan-x;
+    touch-action: none;
   }
   /* In the rack a placed piece's spot closes up; the order stays the same. */
   .loose-piece.gone {
@@ -1146,8 +1146,8 @@ input:focus-visible {
   :root {
     --page-x: 16px;
     /* No row/column labels here: 6 cells + about 66px of frame and gaps across. The board keeps
-       about 44px of table either side, so it sits on the page instead of filling it. */
-    --cell: clamp(36px, min(calc((100vw - 2 * 44px - 70px) / 6), calc((100dvh - 520px) / 6)), 56px);
+       about 20px either side (at least 40px cells) so the seed row on the frame fits. */
+    --cell: clamp(40px, min(calc((100vw - 2 * 20px - 70px) / 6), calc((100dvh - 480px) / 6)), 56px);
     --gap: 6px;
     --tile: 30px;
     --stack-w: 100%;
@@ -1906,6 +1906,10 @@ kbd {
   .how-picture {
     height: 190px;
   }
+  /* Small enough to sit inside the picture with room around it, centred. */
+  .how-picture .mini-board {
+    transform: scale(0.95);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2610,12 +2614,6 @@ kbd {
     align-content: center;
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  .area-board {
-    transition: scale 450ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-  .play.box-only .area-board {
-    scale: 0.8;
-  }
 }
 
 /* ---------- Phone and tablet game: the Scrabble ledge, and a balanced column ---------- */
@@ -2983,4 +2981,17 @@ img.wordmark-mark {
 }
 .beat-result.lost {
   color: rgb(90 60 30 / 0.7);
+}
+
+/* ---------- Smoothness on phones ---------- */
+/* The blur behind dialogs is costly on phones; touch screens get the plain scrim. */
+@media (hover: hover) and (pointer: fine) {
+  .overlay {
+    background: rgb(44 33 23 / 0.5);
+    backdrop-filter: blur(6px);
+  }
+}
+/* The lid is drawn once on its own layer, so moving it doesn't repaint its shadow and logo. */
+.box-lid {
+  will-change: transform;
 }
