@@ -2995,3 +2995,13 @@ img.wordmark-mark {
 .box-lid {
   will-change: transform;
 }
+
+/* ---------- Credit ---------- */
+.credit {
+  padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
