@@ -7,6 +7,7 @@ import { play } from '../feel/sound'
 import { SIZE } from '../game/pieces'
 import { formatTime } from '../time'
 import { useCopy } from '../useCopy'
+import { useShare } from '../useShare'
 import { GAME_NAME } from './Wordmark'
 
 interface Props {
@@ -46,13 +47,14 @@ const noteTone = (ms: number, assisted: boolean) => (assisted ? 'hinted' : ms < 
  */
 export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null, onNewRun, onMainScreen }: Props) {
   const [copied, copy] = useCopy()
-  const [shared, share] = useCopy(2200)
+  const [shared, share] = useShare()
 
   // The challenge link: this board, plus your time to beat. A hinted run sends the board only.
+  // On phones it opens the share sheet; elsewhere the message and link are copied.
   const link = `${location.origin}${location.pathname}?seed=${seed}${assisted ? '' : `&beat=${(ms / 1000).toFixed(1)}`}`
   const message = assisted
-    ? `Try this ${GAME_NAME} board: ${seed}. ${link}`
-    : `I solved ${GAME_NAME} board ${seed} in ${formatTime(ms)}. Can you beat it? ${link}`
+    ? `Try this ${GAME_NAME} board: ${seed}.`
+    : `I solved ${GAME_NAME} board ${seed} in ${formatTime(ms)}. Can you beat it?`
   const beatBy = toBeat !== null && !assisted ? toBeat - ms : null
   const best = newBest && !assisted
 
@@ -172,7 +174,7 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null,
           <button className="lid-btn primary" onClick={onNewRun} autoFocus>
             New run
           </button>
-          <button className="lid-btn share" onClick={() => share(message)}>
+          <button className="lid-btn share" onClick={() => share({ title: GAME_NAME, text: message, url: link })}>
             {shared ? <IconCheck /> : <IconShare />} {shared ? 'Link copied' : assisted ? 'Share this board' : 'Challenge a friend'}
           </button>
           <button className="lid-btn secondary" onClick={onMainScreen}>
