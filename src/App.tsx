@@ -30,6 +30,8 @@ import { LAST_WAVE, WAVE_IMPACTS } from './feel/stamp'
 import { play, setMuted, unlockAudio } from './feel/sound'
 import { requestSolve } from './solverClient'
 import { timeBucket, track } from './analytics'
+import { dailyKey, dailyLabel, dailySeed, streak } from './game/daily'
+import { readDailyResults, recordDaily } from './dailyRecords'
 import { useCopy } from './useCopy'
 import { formatClock, readBest, readSoundOn, writeBest, writeSoundOn } from './time'
 
@@ -218,7 +220,7 @@ export default function App() {
     }
   }, [])
 
-  const start = useCallback((seed: string, source: 'roll' | 'seed' | 'link' | 'challenge' | 'retry' | 'new-run' = 'roll') => {
+  const start = useCallback((seed: string, source: 'roll' | 'seed' | 'link' | 'challenge' | 'retry' | 'new-run' | 'daily' = 'roll') => {
     track('game-start', { source })
     // The blocks land in three waves: boom, boom, BOOM. A pulse per wave on Android, one tap on iPhone.
     WAVE_IMPACTS.forEach((ms, wave) => play(wave === LAST_WAVE ? 'boom' : 'stamp', ms / 1000))
@@ -231,6 +233,12 @@ export default function App() {
 
   // A shared link (?seed=XXXX-XXXX) opens straight into that game. A challenge link adds
   // &beat=41.3 (seconds): the time a friend set on that board, shown on the frame to beat.
+  // Today's board, the same for everyone; the day turns over at midnight WIB.
+  const today = dailyKey()
+  const todaySeed = dailySeed(today)
+  const [dailyResults, setDailyResults] = useState(readDailyResults)
+  const isDaily = state.setup?.seed === todaySeed
+
   const openHowTo = () => {
     track('how-to-play')
     setHowTo(true)
@@ -287,8 +295,12 @@ export default function App() {
   useEffect(() => {
     if (state.phase === 'won') {
       play('win', 0.12)
-      if (state.endedAt !== null)
-        track('game-solved', { hint: state.assisted, time: timeBucket(elapsedMs(state, state.endedAt)), challenge: toBeat !== null })
+      if (state.endedAt !== null) {
+        const ms = elapsedMs(state, state.endedAt)
+        track('game-solved', { hint: state.assisted, time: timeBucket(ms), challenge: toBeat !== null, daily: isDaily })
+        // Today's board: remember the solve for the menu and the streak.
+        if (isDaily) setDailyResults(recordDaily(today, { ms, assisted: state.assisted }))
+      }
     }
     if (state.phase !== 'won' || state.assisted || state.endedAt === null) return
     const ms = elapsedMs(state, state.endedAt)
@@ -685,6 +697,12 @@ export default function App() {
               onHoldEnd={onHoldEnd}
               onPlaySeed={(seed) => start(seed, 'seed')}
               onHowToPlay={() => openHowTo()}
+              daily={{
+                label: dailyLabel(today),
+                result: dailyResults[today],
+                streak: streak(dailyResults, today),
+                onPlay: () => start(todaySeed, 'daily'),
+              }}
             />
           </motion.aside>
           )}
@@ -779,7 +797,7 @@ export default function App() {
       </main>
 
       {/* Credit, on the main page only (not over the game). */}
-      {!playing && <footer className="credit">Made by Egy</footer>}
+      {!playing && <footer className="credit">Made by Egy Arganatha</footer>}
 
 
       {/* The long-press ring: it fills around the finger, and the piece flips when it closes. */}
@@ -867,6 +885,7 @@ export default function App() {
             assisted={state.assisted}
             newBest={newBest}
             toBeat={toBeat}
+            dailyLabel={isDaily ? dailyLabel(today) : null}
             onNewRun={() => start(randomSeed(), 'new-run')}
             onMainScreen={() => {
               dispatch({ type: 'reset' })
