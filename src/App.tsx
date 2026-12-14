@@ -29,6 +29,7 @@ import { haptic, hapticStamps } from './feel/haptics'
 import { LAST_WAVE, WAVE_IMPACTS } from './feel/stamp'
 import { play, setMuted, unlockAudio } from './feel/sound'
 import { requestSolve } from './solverClient'
+import { timeBucket, track } from './analytics'
 import { useCopy } from './useCopy'
 import { formatClock, readBest, readSoundOn, writeBest, writeSoundOn } from './time'
 
@@ -217,7 +218,8 @@ export default function App() {
     }
   }, [])
 
-  const start = useCallback((seed: string) => {
+  const start = useCallback((seed: string, source: 'roll' | 'seed' | 'link' | 'challenge' | 'retry' | 'new-run' = 'roll') => {
+    track('game-start', { source })
     // The blocks land in three waves: boom, boom, BOOM. A pulse per wave on Android, one tap on iPhone.
     WAVE_IMPACTS.forEach((ms, wave) => play(wave === LAST_WAVE ? 'boom' : 'stamp', ms / 1000))
     hapticStamps(WAVE_IMPACTS.map((at, wave) => ({ at, ms: wave === LAST_WAVE ? 40 : 16 })))
@@ -229,14 +231,20 @@ export default function App() {
 
   // A shared link (?seed=XXXX-XXXX) opens straight into that game. A challenge link adds
   // &beat=41.3 (seconds): the time a friend set on that board, shown on the frame to beat.
+  const openHowTo = () => {
+    track('how-to-play')
+    setHowTo(true)
+  }
+
   const [challenge, setChallenge] = useState<{ seed: string; ms: number } | null>(null)
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const seed = parseSeed(params.get('seed'))
     if (!seed) return
     const beat = Number(params.get('beat'))
-    if (Number.isFinite(beat) && beat > 0 && beat < 24 * 3600) setChallenge({ seed, ms: Math.round(beat * 1000) })
-    start(seed)
+    const isChallenge = Number.isFinite(beat) && beat > 0 && beat < 24 * 3600
+    if (isChallenge) setChallenge({ seed, ms: Math.round(beat * 1000) })
+    start(seed, isChallenge ? 'challenge' : 'link')
   }, [start])
   const toBeat = challenge && challenge.seed === state.setup?.seed ? challenge.ms : null
 
@@ -277,7 +285,11 @@ export default function App() {
 
   // Best time
   useEffect(() => {
-    if (state.phase === 'won') play('win', 0.12)
+    if (state.phase === 'won') {
+      play('win', 0.12)
+      if (state.endedAt !== null)
+        track('game-solved', { hint: state.assisted, time: timeBucket(elapsedMs(state, state.endedAt)), challenge: toBeat !== null })
+    }
     if (state.phase !== 'won' || state.assisted || state.endedAt === null) return
     const ms = elapsedMs(state, state.endedAt)
     if (best === null || ms < best) {
@@ -566,7 +578,7 @@ export default function App() {
               onOpen={() => {
                 setLidOpen(true)
                 // First visit: a short how-to before the first roll.
-                if (!hasSeenHowToPlay()) setTimeout(() => setHowTo(true), 650)
+                if (!hasSeenHowToPlay()) setTimeout(() => openHowTo(), 650)
               }}
             />
           )}
@@ -671,8 +683,8 @@ export default function App() {
               tooShort={tooShort}
               onHoldStart={onHoldStart}
               onHoldEnd={onHoldEnd}
-              onPlaySeed={start}
-              onHowToPlay={() => setHowTo(true)}
+              onPlaySeed={(seed) => start(seed, 'seed')}
+              onHowToPlay={() => openHowTo()}
             />
           </motion.aside>
           )}
@@ -813,8 +825,9 @@ export default function App() {
             ms={elapsed}
             seed={state.setup.seed}
             onResume={() => dispatch({ type: 'resume', now: performance.now() })}
-            onHowToPlay={() => setHowTo(true)}
+            onHowToPlay={() => openHowTo()}
             onQuit={() => {
+              track('game-quit', { pieces: currentPlacements(state).length })
               setEnded({
                 seed: state.setup!.seed,
                 blockers: state.setup!.blockers,
@@ -834,11 +847,11 @@ export default function App() {
             ended={ended}
             onRetry={() => {
               setEnded(null)
-              start(ended.seed)
+              start(ended.seed, 'retry')
             }}
             onNewRun={() => {
               setEnded(null)
-              start(randomSeed())
+              start(randomSeed(), 'new-run')
             }}
             onMainScreen={() => setEnded(null)}
           />
@@ -854,7 +867,7 @@ export default function App() {
             assisted={state.assisted}
             newBest={newBest}
             toBeat={toBeat}
-            onNewRun={() => start(randomSeed())}
+            onNewRun={() => start(randomSeed(), 'new-run')}
             onMainScreen={() => {
               dispatch({ type: 'reset' })
               history.replaceState(null, '', location.pathname)
