@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { track } from './analytics'
 import { useCopy } from './useCopy'
 
 export interface ShareData {
@@ -26,6 +27,7 @@ export function useShare(): [boolean, (data: ShareData) => Promise<void>] {
       if (canSheet) {
         try {
           await navigator.share(data)
+          track('share', { method: 'sheet' })
           return
         } catch (e) {
           // Closing the sheet is not an error; anything else falls back to copying.
@@ -33,6 +35,7 @@ export function useShare(): [boolean, (data: ShareData) => Promise<void>] {
         }
       }
       await copy(`${data.text} ${data.url}`)
+      track('share', { method: 'copy' })
     },
     [copy],
   )
