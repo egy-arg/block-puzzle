@@ -18,6 +18,8 @@ interface Props {
   newBest: boolean
   /** A friend's time on this board, when the game came from their challenge link. */
   toBeat?: number | null
+  /** Today's date ("Dec 14"), when this was the daily board. */
+  dailyLabel?: string | null
   onNewRun: () => void
   onMainScreen: () => void
 }
@@ -45,16 +47,15 @@ const noteTone = (ms: number, assisted: boolean) => (assisted ? 'hinted' : ms < 
  * record stuck on like a label, with the board's blocks in ink (never the solution), a sticky
  * note holding only the time, a stamp for a hint or a new best, and the seed printed on it.
  */
-export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null, onNewRun, onMainScreen }: Props) {
+export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null, dailyLabel = null, onNewRun, onMainScreen }: Props) {
   const [copied, copy] = useCopy()
   const [shared, share] = useShare()
 
   // The challenge link: this board, plus your time to beat. A hinted run sends the board only.
   // On phones it opens the share sheet; elsewhere the message and link are copied.
   const link = `${location.origin}${location.pathname}?seed=${seed}${assisted ? '' : `&beat=${(ms / 1000).toFixed(1)}`}`
-  const message = assisted
-    ? `Try this ${GAME_NAME} board: ${seed}.`
-    : `I solved ${GAME_NAME} board ${seed} in ${formatTime(ms)}. Can you beat it?`
+  const board = dailyLabel !== null ? `the ${GAME_NAME} Daily Challenge (${dailyLabel})` : `${GAME_NAME} board ${seed}`
+  const message = assisted ? `Try ${board}.` : `I solved ${board} in ${formatTime(ms)}. Can you beat it?`
   const beatBy = toBeat !== null && !assisted ? toBeat - ms : null
   const best = newBest && !assisted
 
@@ -98,7 +99,7 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null,
         >
           <span className="paper-tape" aria-hidden />
           <div className="paper-head">
-            <span className="paper-title">Solved</span>
+            <span className="paper-title">{dailyLabel !== null ? `Daily, ${dailyLabel}` : 'Solved'}</span>
             {(assisted || best) && (
               <motion.span
                 className={`paper-stamp ${assisted ? 'hint' : 'best'}`}

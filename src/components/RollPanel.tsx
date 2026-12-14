@@ -1,6 +1,8 @@
 import { useState, type CSSProperties, type FormEvent, type HTMLAttributes } from 'react'
 import { IconHand, IconHelp } from '../icons'
 import { formatSeedInput } from '../game/seed'
+import type { DailyResult } from '../game/daily'
+import { formatTime } from '../time'
 
 export const HOLD_MS = 650
 
@@ -11,6 +13,46 @@ interface Props {
   onHoldEnd: () => void
   onPlaySeed: (seed: string) => void
   onHowToPlay: () => void
+  daily: {
+    label: string
+    result?: DailyResult
+    streak: number
+    onPlay: () => void
+  }
+}
+
+/**
+ * Today's board, in one row under "Or play a seed": a small calendar tile with the date, then
+ * what it is, then a Play button. Once solved it shows your time, and a quiet streak tag after
+ * two days in a row.
+ */
+function DailyRow({ label, result, streak, onPlay }: Props['daily']) {
+  const [month, day] = label.split(' ')
+  return (
+    <div className="daily-row">
+      <span className="daily-date" aria-hidden>
+        <span className="daily-date-month">{month}</span>
+        <span className="daily-date-day">{day}</span>
+      </span>
+      <span className="daily-row-text">
+        <span className="daily-row-title">Daily Challenge</span>
+        {result ? (
+          <span className="daily-row-done">
+            <span className="daily-row-time">
+              {formatTime(result.ms)}
+              {result.assisted && <small> with a hint</small>}
+            </span>
+            {streak > 1 && <span className="daily-streak">{streak}-day streak</span>}
+          </span>
+        ) : (
+          <span className="daily-row-sub">Play today&rsquo;s board</span>
+        )}
+      </span>
+      <button className="btn secondary daily-row-play" onClick={onPlay} aria-label={`${result ? 'Play again' : 'Play'}: Daily Challenge, ${label}`}>
+        {result ? 'Again' : 'Play'}
+      </button>
+    </div>
+  )
 }
 
 /** Press-and-hold behaviour for the bag: pointer, touch and keyboard. */
@@ -101,7 +143,7 @@ function DiceCup() {
 }
 
 /** The menu: hold the dice cup to shake it, let go to throw the iron dice onto the board. */
-export function RollPanel({ holding, tooShort, onHoldStart, onHoldEnd, onPlaySeed, onHowToPlay }: Props) {
+export function RollPanel({ holding, tooShort, onHoldStart, onHoldEnd, onPlaySeed, onHowToPlay, daily }: Props) {
   // A hand shows the press-and-hold until the visitor presses the cup once.
   const [tried, setTried] = useState(false)
   const start = () => {
@@ -132,9 +174,11 @@ export function RollPanel({ holding, tooShort, onHoldStart, onHoldEnd, onPlaySee
             <IconHand />
           </span>
         )}
-        <span className="cup-label">{holding ? 'Shaking…' : tooShort ? 'Hold a little longer' : 'Hold to throw'}</span>
+        <span className="cup-label">{holding ? 'Shaking\u2026' : tooShort ? 'Hold a little longer' : 'Hold to throw'}</span>
       </button>
       <SeedForm onPlaySeed={onPlaySeed} />
+      <DailyRow {...daily} />
+
     </div>
   )
 }
