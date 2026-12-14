@@ -23,6 +23,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="The Tactile icon, a wooden tray of four tiles, with colourful puzzle pieces scattered around it" />    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
+    <link rel="stylesheet" href="/src/fonts.css" />
     <style>
       /* Splash: the icon drops onto the table and the name is pressed in, before the game loads. */
       #splash {
@@ -44,15 +45,14 @@
       #splash img {
         width: 112px;
         height: 112px;
-        filter: drop-shadow(0 14px 18px rgb(60 40 20 / 0.22));
-        animation: splash-drop 620ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+        animation: splash-drop 620ms cubic-bezier(0.3, 1.4, 0.5, 1) 100ms both;
       }
       #splash span {
-        font: 800 30px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        /* The same face, weight and ink as the name in the top bar. */
+        font: 800 34px/1 'Allo', system-ui, -apple-system, 'Segoe UI', sans-serif;
         letter-spacing: -0.02em;
-        color: rgb(110 76 40 / 0.55);
-        text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
-        animation: splash-press 360ms ease-out 380ms both;
+        color: #2c2117;
+        animation: splash-press 360ms ease-out 480ms both;
       }
       @keyframes splash-drop {
         from {
