@@ -299,7 +299,18 @@ export default function App() {
         const ms = elapsedMs(state, state.endedAt)
         track('game-solved', { hint: state.assisted, time: timeBucket(ms), challenge: toBeat !== null, daily: isDaily })
         // Today's board: remember the solve for the menu and the streak.
-        if (isDaily) setDailyResults(recordDaily(today, { ms, assisted: state.assisted }))
+        if (isDaily) {
+          const first = !dailyResults[today]
+          const results = recordDaily(today, { ms, assisted: state.assisted })
+          setDailyResults(results)
+          track('daily-solved', {
+            day: today,
+            hint: state.assisted,
+            time: timeBucket(ms),
+            first,
+            streak: streak(results, today),
+          })
+        }
       }
     }
     if (state.phase !== 'won' || state.assisted || state.endedAt === null) return
@@ -701,7 +712,14 @@ export default function App() {
                 label: dailyLabel(today),
                 result: dailyResults[today],
                 streak: streak(dailyResults, today),
-                onPlay: () => start(todaySeed, 'daily'),
+                onPlay: () => {
+                  track('daily-start', {
+                    day: today,
+                    again: !!dailyResults[today],
+                    streak: streak(dailyResults, today),
+                  })
+                  start(todaySeed, 'daily')
+                },
               }}
             />
           </motion.aside>
@@ -846,6 +864,7 @@ export default function App() {
             onHowToPlay={() => openHowTo()}
             onQuit={() => {
               track('game-quit', { pieces: currentPlacements(state).length })
+              if (isDaily) track('daily-quit', { day: today, pieces: currentPlacements(state).length })
               setEnded({
                 seed: state.setup!.seed,
                 blockers: state.setup!.blockers,

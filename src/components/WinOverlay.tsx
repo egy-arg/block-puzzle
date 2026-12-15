@@ -175,7 +175,7 @@ export function WinOverlay({ seed, blocks, ms, assisted, newBest, toBeat = null,
           <button className="lid-btn primary" onClick={onNewRun} autoFocus>
             New run
           </button>
-          <button className="lid-btn share" onClick={() => share({ title: GAME_NAME, text: message, url: link })}>
+          <button className="lid-btn share" onClick={() => share({ title: GAME_NAME, text: message, url: link }, { daily: dailyLabel !== null })}>
             {shared ? <IconCheck /> : <IconShare />} {shared ? 'Link copied' : assisted ? 'Share this board' : 'Challenge a friend'}
           </button>
           <button className="lid-btn secondary" onClick={onMainScreen}>
