@@ -8,7 +8,7 @@
 A wooden block puzzle you can feel: roll seven iron blocks, then fit nine pieces around them until every square is filled.</p>
 
 <p align="center">
-  <a href="https://tactile-game.vercel.app"><strong>Play it at tactile-game.vercel.app</strong></a>
+  <a href="https://tactile.egyarg.com"><strong>Play it at tactile.egyarg.com</strong></a>
 </p>
 
 <p align="center">
