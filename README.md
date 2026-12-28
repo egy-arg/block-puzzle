@@ -52,7 +52,6 @@ Stuck? The lightbulb shows a hint, and undo takes a move back. A hinted solve is
 | **Type** | [Allo](https://allo.joshpuckett.me) |
 | **Icons** | [Reicon](https://reicon.dev), plus one icon from Phosphor |
 | **Solver** | A backtracking solver in a Web Worker, for hints |
-| **Hosting** | Vercel |
 
 ## Design process
 
@@ -85,7 +84,7 @@ public/              icons, link preview image, web app manifest
 
 ## How changes ship
 
-New work goes on a `feat/`, `fix/`, `chore/` or `docs/` branch and into `staging` through a pull request. Every branch gets a Vercel preview to test on. When `staging` looks right, a pull request from `staging` into `main` releases it to the live site.
+New work goes on a `feat/`, `fix/`, `chore/` or `docs/` branch and into `staging` through a pull request. Every branch gets a preview to test on. When `staging` looks right, a pull request from `staging` into `main` releases it to the live site.
 
 ## Credits
 
