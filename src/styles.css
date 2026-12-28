@@ -314,7 +314,6 @@ input:focus-visible {
   padding: 6px;
   border-radius: 14px;
   transform: rotate(var(--tilt));
-  filter: drop-shadow(0 6px 5px rgb(60 40 20 / 0.22));
   outline: 3px solid transparent;
   transition:
     transform 150ms ease-out,
@@ -770,6 +769,11 @@ input:focus-visible {
   touch-action: none;
   user-select: none;
 }
+.loose-piece .piece-shape {
+  /* The shadow sits on the shape, not the spot: Safari keeps a stale copy of a filtered
+     parent's layer, so after a turn some tiles showed blank or went missing. */
+  filter: drop-shadow(0 6px 5px rgb(60 40 20 / 0.22));
+}
 .piece-shape .tile {
   --lip-size: max(3px, calc(var(--tile) * 0.13));
   border-radius: calc(var(--tile) * 0.22);
@@ -1105,6 +1109,11 @@ input:focus-visible {
     scrollbar-width: none;
     background: linear-gradient(to bottom, var(--wood-light) 0 calc(100% - 14px), var(--wood) calc(100% - 14px));
     box-shadow: 0 6px 0 var(--wood-dark);
+  }
+  /* Sideways swipes scroll the ledge; up and down belong to the game, so a drag from the
+     ledge toward the board never scrolls the page instead. */
+  .area-rack {
+    touch-action: pan-x;
   }
   .area-rack::-webkit-scrollbar {
     display: none;

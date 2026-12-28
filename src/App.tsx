@@ -735,8 +735,20 @@ export default function App() {
                 if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
               }}
               onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest('.piece-shape')) return
+                // On touch, the ledge around a piece (the strip above or below it) picks that piece up,
+                // so a drag toward the board starting just above a short piece still grabs it.
+                if (e.pointerType !== 'mouse') {
+                  const SLOP = 16
+                  const hit = [...e.currentTarget.querySelectorAll<HTMLElement>('.loose-piece:not(.gone)')].find((el) => {
+                    const r = el.getBoundingClientRect()
+                    return e.clientX >= r.left - SLOP && e.clientX <= r.right + SLOP
+                  })
+                  const id = hit?.dataset.id as PieceId | undefined
+                  if (id) beginDrag(id, false)(e)
+                  return
+                }
                 // With a mouse, dragging the ledge itself (not a piece) scrolls it, like a swipe.
-                if (e.pointerType !== 'mouse' || (e.target as HTMLElement).closest('.piece-shape')) return
                 const rack = e.currentTarget
                 const x0 = e.clientX
                 const s0 = rack.scrollLeft
@@ -789,6 +801,8 @@ export default function App() {
                       }
                     >
                       <PieceShape
+                        // A fresh element per orientation, so Safari repaints every tile after a turn or flip.
+                        key={`${state.pieces[id].orientation.rot}-${state.pieces[id].orientation.flip}`}
                         cells={shapeOf(id, state.pieces[id].orientation)}
                         hue={PIECE_BY_ID[id].hue}
                         className={dragging?.id === id ? 'ghosted' : ''}
