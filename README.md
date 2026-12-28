@@ -19,7 +19,7 @@ A wooden block puzzle you can feel: roll seven iron blocks, then fit nine pieces
 
 ## About
 
-Tactile is a browser game I designed and built as a portfolio piece. It started from a physical board game: a 6×6 wooden board, seven dice that decide which squares are blocked, and nine pieces that always fit around them. The goal was to make the digital version feel like the real thing, with wood, weight and sound, rather than a flat grid of squares.
+Tactile is a browser game I designed and built as a portfolio piece. It is inspired by the physical board game [The Genius Square](https://www.happypuzzle.co.uk/family-puzzles-and-games/the-genius-collection/genius-square): a 6×6 wooden board, seven dice that decide which squares are blocked, and nine pieces that always fit around them. The goal was to make the digital version feel like the real thing, with wood, weight and sound, rather than a flat grid of squares.
 
 Every board comes from a seed (like `K7QM-3PZD`), so any board can be replayed, shared, or raced against a friend. It runs entirely in the browser, with no accounts and no server.
 
@@ -52,7 +52,6 @@ Stuck? The lightbulb shows a hint, and undo takes a move back. A hinted solve is
 | **Type** | [Allo](https://allo.joshpuckett.me) |
 | **Icons** | [Reicon](https://reicon.dev), plus one icon from Phosphor |
 | **Solver** | A backtracking solver in a Web Worker, for hints |
-| **Analytics** | [Umami](https://umami.is), cookie-free and on the live site only |
 | **Hosting** | Vercel |
 
 ## Design process
@@ -80,7 +79,6 @@ src/
   intro/             the box lid you slide off
   game/              pieces, dice, seeds, the Daily Challenge, game state, solver
   feel/              sound, haptics, the timing of the dice landing
-  analytics.ts       Umami events
 design/notes.html    design decisions
 public/              icons, link preview image, web app manifest
 ```
@@ -93,4 +91,4 @@ New work goes on a `feat/`, `fix/`, `chore/` or `docs/` branch and into `staging
 
 Designed and built by **Egy Arganatha**, with Claude as a pair.
 
-Inspired by the physical board game *The Genius Square*. Tactile is an independent fan project with its own name, look and code, and is not affiliated with that game or its makers.
+Inspired by the physical board game [*The Genius Square*](https://www.happypuzzle.co.uk/family-puzzles-and-games/the-genius-collection/genius-square). Tactile is an independent fan project with its own name, look and code, and is not affiliated with that game or its makers.
