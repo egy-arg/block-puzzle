@@ -31,7 +31,7 @@ Every board comes from a seed (like `K7QM-3PZD`), so any board can be replayed, 
 4. **Hold to flip** it until the ring closes, or press <kbd>F</kbd>.
 5. **Fill every square.** All nine pieces fit exactly, and the clock stops when the last one goes in.
 
-Stuck? The lightbulb shows a hint, and undo takes a move back. A hinted solve is marked as such.
+Stuck? The yellow **Hint** button shows where a piece goes, and undo takes a move back. A hinted solve is marked as such.
 
 ## Features
 
@@ -40,7 +40,7 @@ Stuck? The lightbulb shows a hint, and undo takes a move back. A hinted solve is
 - **Daily Challenge.** One board a day for everyone, new at midnight Western Indonesian Time, with your time and a streak.
 - **A physical feel.** A box lid you slide off, a dice cup you shake, iron dice that thud onto the board, pieces that squash as they land, wooden sounds made in code, and haptics on Android and iPhone.
 - **Made for phones too.** A swipeable piece rack, hold-to-flip, and a layout for phone, tablet and desktop. Installs to the home screen like an app.
-- **Finishing touches.** A How to play booklet, a "pack the box" game over, a finish screen with a paper record of the board you can screenshot, and link previews for sharing.
+- **Finishing touches.** A How to play booklet, a Credits panel printed like the back of the game box, a "pack the box" game over, a finish screen with a paper record of the board you can screenshot, and link previews for sharing.
 
 ## Built with
 
@@ -74,11 +74,11 @@ npm run build        # typecheck and build for production
 ```
 src/
   App.tsx            the game screen: board, rack, drag, menu, overlays
-  components/        board, menu (dice cup), How to play, pause, finish, game over
+  components/        board, menu (dice cup), How to play, credits, pause, finish, game over
   intro/             the box lid you slide off
   game/              pieces, dice, seeds, the Daily Challenge, game state, solver
   feel/              sound, haptics, the timing of the dice landing
-design/notes.html    design decisions
+design/              design decisions and explorations (notes.html, credits.md)
 public/              icons, link preview image, web app manifest
 ```
 
@@ -88,6 +88,6 @@ New work goes on a `feat/`, `fix/`, `chore/` or `docs/` branch and into `staging
 
 ## Credits
 
-Designed and built by **Egy Arganatha**, with Claude as a pair.
+Designed and built by [**Egy Arganatha**](https://egyarg.com/), with Claude as a pair.
 
 Inspired by the physical board game [*The Genius Square*](https://www.happypuzzle.co.uk/family-puzzles-and-games/the-genius-collection/genius-square). Tactile is an independent fan project with its own name, look and code, and is not affiliated with that game or its makers.

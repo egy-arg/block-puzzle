@@ -664,10 +664,10 @@ export default function App() {
                     className="peg peg-tr hint"
                     onClick={hint}
                     disabled={thinking || state.phase !== 'playing'}
-                    aria-label="Show a hint"
                     title="Show a hint"
                   >
                     <IconHint />
+                    <span className="peg-label">Hint</span>
                   </button>
                   <button
                     className="peg peg-bl"
