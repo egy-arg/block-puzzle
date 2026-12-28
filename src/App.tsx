@@ -15,6 +15,7 @@ import { IconCheck, IconCopy, IconFlip, IconHint, IconPause, IconRedo, IconRotat
 import { Board, type Landing } from './components/Board'
 import { BoxLid } from './intro/BoxLid'
 import { HowToPlay, hasSeenHowToPlay } from './components/HowToPlay'
+import { Credits } from './components/Credits'
 import { PieceShape } from './components/PieceShape'
 import { PauseOverlay } from './components/PauseOverlay'
 import { HOLD_MS, RollPanel } from './components/RollPanel'
@@ -238,6 +239,8 @@ export default function App() {
   const todaySeed = dailySeed(today)
   const [dailyResults, setDailyResults] = useState(readDailyResults)
   const isDaily = state.setup?.seed === todaySeed
+
+  const [credits, setCredits] = useState(false)
 
   const openHowTo = () => {
     track('how-to-play')
@@ -829,7 +832,15 @@ export default function App() {
       </main>
 
       {/* Credit, on the main page only (not over the game). */}
-      {!playing && <footer className="credit">Made by <a href="https://egyarg.com/" target="_blank" rel="noopener">Egy Arganatha</a></footer>}
+      {!playing && (
+        <footer className="credit">
+          Made by <a href="https://egyarg.com/" target="_blank" rel="noopener">Egy Arganatha</a>
+          {' · '}
+          <button className="credit-link" onClick={() => setCredits(true)}>
+            Credits
+          </button>
+        </footer>
+      )}
 
 
       {/* The long-press ring: it fills around the finger, and the piece flips when it closes. */}
@@ -863,6 +874,8 @@ export default function App() {
           </div>
         </motion.div>
       )}
+
+      <AnimatePresence>{credits && <Credits onClose={() => setCredits(false)} />}</AnimatePresence>
 
       <AnimatePresence>
         {howTo && <HowToPlay onClose={() => setHowTo(false)} />}
