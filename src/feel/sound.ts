@@ -12,8 +12,6 @@ let master: GainNode | null = null
 let noise: AudioBuffer | null = null
 let muted = false
 
-let primed = false
-
 function audio() {
   if (ctx) return ctx
   // iOS 17+: play like media, so the Ring/Silent switch doesn't silence the game.
@@ -37,15 +35,18 @@ function audio() {
   return ctx
 }
 
-/** Browsers only start audio after a gesture: call this from the first tap or key press. */
+/** Browsers only start audio after a gesture: call this from every tap or key press. */
 export function unlockAudio(fromGesture = true) {
+  // A closed context can't come back: start a fresh one.
+  if (ctx && ctx.state === 'closed') ctx = null
   const c = audio()
   if (!c) return
+  if (c.state === 'running') return
   // Safari reports 'interrupted' after a call, a lock or an app switch; resume from that too.
-  if (c.state !== 'running') void c.resume().catch(() => {})
-  // The first time, play one silent sample inside the gesture: that fully wakes iOS audio.
-  if (!primed && fromGesture) {
-    primed = true
+  void c.resume().catch(() => {})
+  // Play a silent sample inside the gesture: that fully wakes iOS audio. Keep doing it on every
+  // gesture until audio runs, since iOS ignores some of them (a pointerdown, a scroll).
+  if (fromGesture) {
     const src = c.createBufferSource()
     src.buffer = c.createBuffer(1, 1, c.sampleRate)
     src.connect(c.destination)
