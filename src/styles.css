@@ -3020,10 +3020,157 @@ img.wordmark-mark {
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 3px;
 }
+.credit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.credit-link:hover,
 .credit a:hover {
   color: var(--cocoa);
   text-decoration-color: currentColor;
 }
+
+/* ---------- Credits ---------- */
+/* The back of the box: credits printed like the panel on a real board game box. */
+.cr-box {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cr-box a {
+  color: var(--cocoa);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.cr-box-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 36px 24px 28px;
+  border-radius: 28px;
+  background: var(--wood);
+  box-shadow:
+    inset 0 0 0 6px var(--wood-light),
+    0 8px 0 var(--wood-dark);
+  text-align: center;
+  color: var(--ink);
+}
+.cr-box-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cr-box-mark {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  color: var(--engrave);
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5));
+}
+.cr-box-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--engrave);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+.cr-box-tag {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.cr-box-based {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.cr-tiles {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.cr-box .cr-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 12px 8px 16px;
+  border-radius: 14px;
+  background: var(--c);
+  box-shadow: inset 0 -5px 0 var(--c-lip);
+  color: #fff;
+  text-decoration: none;
+}
+.cr-tile strong {
+  font-size: 15px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.cr-tile span {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+  opacity: 0.9;
+}
+span.cr-tile {
+  cursor: default;
+}
+.cr-box-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1.5px dashed var(--engrave);
+}
+.cr-box-maker {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cr-box-legal {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  text-wrap: balance;
+}
+.cr-box .btn {
+  width: 100%;
+  margin-bottom: var(--lip);
+}
+@media (max-width: 360px) {
+  .cr-box-panel {
+    padding-inline: 18px;
+  }
+  .cr-tiles {
+    gap: 8px;
+  }
+}
+
 
 /* ---------- Daily Challenge row (menu) ---------- */
 .daily-row {
