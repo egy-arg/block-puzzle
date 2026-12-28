@@ -488,6 +488,24 @@ input:focus-visible {
   background: var(--piece-yellow);
   box-shadow: 0 4px 0 var(--piece-yellow-lip);
 }
+/* The hint peg is labelled, so testers know what it does: a pill that grows inward from the corner. */
+.peg:has(.peg-label) {
+  width: auto;
+  gap: 5px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+}
+.peg:has(.peg-label)::before {
+  border-radius: 999px;
+}
+.peg-label {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.peg.hint:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--piece-yellow-lip);
+}
 /* Centred in its rail (the lip takes 4px below, so lift by half of it), outer edge on the board's edge. */
 .peg-tl,
 .peg-tr {
