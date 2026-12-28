@@ -3014,6 +3014,16 @@ img.wordmark-mark {
   letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.credit a:hover {
+  color: var(--cocoa);
+  text-decoration-color: currentColor;
+}
 
 /* ---------- Daily Challenge row (menu) ---------- */
 .daily-row {

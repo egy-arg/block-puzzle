@@ -829,7 +829,7 @@ export default function App() {
       </main>
 
       {/* Credit, on the main page only (not over the game). */}
-      {!playing && <footer className="credit">Made by Egy Arganatha</footer>}
+      {!playing && <footer className="credit">Made by <a href="https://egyarg.com/" target="_blank" rel="noopener">Egy Arganatha</a></footer>}
 
 
       {/* The long-press ring: it fills around the finger, and the piece flips when it closes. */}
